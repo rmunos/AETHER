@@ -122,6 +122,14 @@
 
     durations() {
       const p = this.params || {};
+      // durations in seconds (inhaleSec, holdIn, exhaleSec, holdOut); older settings give rate + inhale share
+      if (p.inhaleSec !== undefined || p.exhaleSec !== undefined) {
+        const inhale = clamp(p.inhaleSec || 5, 1, 20);
+        const exhale = clamp(p.exhaleSec || 5, 1, 20);
+        const hIn = clamp(p.holdIn || 0, 0, 20);
+        const hOut = clamp(p.holdOut || 0, 0, 20);
+        return { inhale, holdIn: hIn, exhale, holdOut: hOut, cycle: inhale + hIn + exhale + hOut };
+      }
       const cycleT = 60 / clamp(p.rate || 6, 2, 20);
       const holdIn = clamp(p.holdIn || 0, 0, 10);
       const holdOut = clamp(p.holdOut || 0, 0, 10);

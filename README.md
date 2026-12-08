@@ -56,10 +56,10 @@ MIT KEMAR (Gardner & Martin, JASA 1995), free use with citation.
 
 | # | Module | What it does |
 |---|--------|--------------|
-| 00 | Breath, tuning, space | breath pacer (rate, inhale share, holds), tonal centre (108 Hz default; voices, harp, binaural carrier, body tone, Shepard centre and shimmer follow it), hall reverb with tuned shimmer (3D streams included) |
+| 00 | Breath, tuning, space | breath pacer (in, hold, out, hold in seconds; circle / triangle / square shape with a moving dot), tonal centre (108 Hz default; voices, harp, binaural carrier, body tone, Shepard centre and shimmer follow it), hall reverb with tuned shimmer (3D streams included) |
 | 01 | 3D space & REBAL | REBAL fountain/spiral/balloon, orbit, vertical loop, sphere wander, localisation check, drag-to-place |
 | 02 | Edge of chaos | logistic map + Hénon attractor choose notes, timbres, rhythm and 3D position; motifs mutate before looping |
-| 03 | Binaural beat | every partial pair beats at the same rate; overtone shimmer at γ on the beat crests; breath swell |
+| 03 | Binaural beat | four-tone chord per ear (216-540 Hz), every pair beating at the same rate; nothing pulses in one ear alone; breath swell |
 | 04 | Shepard–Risset | 8 voices exactly one octave apart under a raised-cosine envelope, with thirds and fifths blooming |
 | 05 | Somatic | 24-60 Hz with harmonics: swells with each exhale, slow heartbeat, pulse or steady |
 | 06 | Textures | ocean surf paced by the breath, pink-noise cavern with drifting vowels, rain, wind |

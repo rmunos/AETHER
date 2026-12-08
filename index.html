@@ -10,7 +10,7 @@
   <title>AETHER // 3D sound for meditation and expanded states</title>
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
   <link rel="apple-touch-icon" href="icon-512.png" />
-  <link rel="stylesheet" href="styles.css?v=6.6.1" />
+  <link rel="stylesheet" href="styles.css?v=6.7" />
 </head>
 <body>
   <div class="app-shell">
@@ -125,26 +125,24 @@
               <h3>Breath pacer &amp; tonal centre</h3>
             </div>
           </div>
-          <p class="module-subtitle">Every module follows this breath: the REBAL flow, the surf, the binaural swell and the sub-bass. Breathe with the sound.</p>
+          <p class="module-subtitle">Every module follows this breath: the REBAL flow, the surf, the binaural swell and the sub-bass. Follow the dot: up the left side to breathe in, along the top to hold, down the right side to breathe out.</p>
+          <div class="breath-pacer">
+            <div class="breath-shape-name" id="breathShapeName">Circle: no holds</div>
+            <svg id="breathShape" class="breath-shape" viewBox="0 0 240 200" role="img" aria-label="breathing pattern"></svg>
+            <div class="breath-durations">
+              <label class="bd bd-in"><span>In</span><input type="number" id="breathIn" min="1" max="20" step="0.5" value="5" /><span>s</span></label>
+              <label class="bd bd-hold"><span>Hold</span><input type="number" id="breathHoldIn" min="0" max="20" step="0.5" value="0" /><span>s</span></label>
+              <label class="bd bd-out"><span>Out</span><input type="number" id="breathOut" min="1" max="20" step="0.5" value="5" /><span>s</span></label>
+              <label class="bd bd-hold"><span>Hold</span><input type="number" id="breathHoldOut" min="0" max="20" step="0.5" value="0" /><span>s</span></label>
+            </div>
+            <div class="breath-patterns">
+              <button type="button" class="breath-chip" data-breath="5,0,5,0">Calm 5·5</button>
+              <button type="button" class="breath-chip" data-breath="4,4,4,4">Box 4·4·4·4</button>
+              <button type="button" class="breath-chip" data-breath="4,4,6,0">Triangle 4·4·6</button>
+              <button type="button" class="breath-chip" data-breath="4,7,8,0">4·7·8</button>
+            </div>
+          </div>
           <div class="control-list">
-            <div class="control-row">
-              <div class="control-label"><span>Breaths per minute</span><span class="mono-val" id="breathRateVal">6.0 /min</span></div>
-              <input type="range" id="breathRate" min="3" max="12" step="0.5" value="6" />
-            </div>
-            <div class="control-row">
-              <div class="control-label"><span>Inhale share</span><span class="mono-val" id="breathInhaleVal">45 %</span></div>
-              <input type="range" id="breathInhale" min="0.3" max="0.6" step="0.01" value="0.45" />
-            </div>
-            <div class="control-row two-col">
-              <div>
-                <div class="control-label"><span>Hold after inhale</span><span class="mono-val" id="breathHoldInVal">0.0 s</span></div>
-                <input type="range" id="breathHoldIn" min="0" max="6" step="0.5" value="0" />
-              </div>
-              <div>
-                <div class="control-label"><span>Hold after exhale</span><span class="mono-val" id="breathHoldOutVal">0.0 s</span></div>
-                <input type="range" id="breathHoldOut" min="0" max="6" step="0.5" value="0" />
-              </div>
-            </div>
             <div class="control-row">
               <div class="control-label"><span>Tonal centre</span></div>
               <select id="rootSelect" class="select-input">
@@ -219,10 +217,6 @@
               <div>
                 <div class="control-label"><span>Level</span><span class="mono-val" id="spatialGainVal">85%</span></div>
                 <input type="range" id="spatialGain" min="0" max="1.2" step="0.01" value="0.85" />
-              </div>
-              <div class="rebal-only">
-                <div class="control-label"><span>Breaths per stage</span><span class="mono-val" id="spatialStageBreathsVal">6</span></div>
-                <input type="range" id="spatialStageBreaths" min="2" max="20" step="1" value="6" />
               </div>
               <div class="free-only">
                 <div class="control-label"><span>Movement speed</span><span class="mono-val" id="spatialSpeedVal">0.08 Hz</span></div>
@@ -326,14 +320,14 @@
           <div class="module-header">
             <div>
               <span class="module-tag tag-amber">03 // BINAURAL BEAT</span>
-              <h3>Binaural beat &amp; θ–γ shimmer</h3>
+              <h3>Binaural beat</h3>
             </div>
             <div class="header-actions">
               <button type="button" class="btn-solo" data-solo="pac">SOLO</button>
               <label class="toggle-switch"><input type="checkbox" id="pacEnabled" /><span class="slider"></span></label>
             </div>
           </div>
-          <p class="module-subtitle">Left ear: partials k·f − b/2, right ear: k·f + b/2, so every partial beats at b Hz between the ears. A shimmer of overtones flutters at γ on the crests of the beat and swells with the breath.</p>
+          <p class="module-subtitle">Each ear hears a steady chord; the two ears differ by the beat frequency, so the beat exists only in your head, with both earphones in (one earphone alone: a steady tone). Clearest with a carrier of 200-500 Hz.</p>
           <div class="control-list">
             <div class="control-row two-col">
               <div>
@@ -341,33 +335,23 @@
                 <input type="range" id="pacGain" min="0" max="1" step="0.01" value="0.45" />
               </div>
               <div>
-                <div class="control-label"><span>Carrier</span><span class="mono-val" id="pacBaseFreqVal">108 Hz</span></div>
-                <input type="range" id="pacBaseFreq" min="40" max="432" step="1" value="108" />
+                <div class="control-label"><span>Carrier</span><span class="mono-val" id="pacBaseFreqVal">216 Hz</span></div>
+                <input type="range" id="pacBaseFreq" min="100" max="500" step="1" value="216" />
               </div>
             </div>
             <div class="control-row two-col">
               <div>
-                <div class="control-label"><span>Beat b</span><span class="mono-val" id="pacThetaVal">6.0 Hz θ</span></div>
+                <div class="control-label"><span>Beat</span><span class="mono-val" id="pacThetaVal">6.0 Hz θ</span></div>
                 <input type="range" id="pacTheta" min="1" max="14" step="0.1" value="6" />
               </div>
               <div>
-                <div class="control-label"><span>Harmonics</span><span class="mono-val" id="pacHarmonicsVal">35%</span></div>
-                <input type="range" id="pacHarmonics" min="0" max="1" step="0.01" value="0.35" />
-              </div>
-            </div>
-            <div class="control-row two-col">
-              <div>
-                <div class="control-label"><span>γ flutter</span><span class="mono-val" id="pacGammaVal">40 Hz</span></div>
-                <input type="range" id="pacGamma" min="25" max="75" step="1" value="40" />
-              </div>
-              <div>
-                <div class="control-label"><span>Shimmer depth</span><span class="mono-val" id="pacDepthVal">50%</span></div>
-                <input type="range" id="pacDepth" min="0" max="1" step="0.01" value="0.5" />
+                <div class="control-label"><span>Chord richness</span><span class="mono-val" id="pacHarmonicsVal">80%</span></div>
+                <input type="range" id="pacHarmonics" min="0" max="1" step="0.01" value="0.8" />
               </div>
             </div>
             <div class="control-row">
-              <div class="control-label"><span>Breath swell</span><span class="mono-val" id="pacBreathVal">60%</span></div>
-              <input type="range" id="pacBreath" min="0" max="1" step="0.01" value="0.6" />
+              <div class="control-label"><span>Breath swell</span><span class="mono-val" id="pacBreathVal">40%</span></div>
+              <input type="range" id="pacBreath" min="0" max="1" step="0.01" value="0.4" />
             </div>
           </div>
         </article>
@@ -560,15 +544,15 @@
 
   <audio id="bgAudioKeepAlive" src="silence.wav" loop playsinline preload="auto"></audio>
 
-  <script src="binaural-renderer.js?v=6.6.1"></script>
-  <script src="spatial-engine.js?v=6.6.1"></script>
-  <script src="modules-a.js?v=6.6.1"></script>
-  <script src="modules-b.js?v=6.6.1"></script>
-  <script src="audio-engine.js?v=6.6.1"></script>
-  <script src="presets.js?v=6.6.1"></script>
-  <script src="hrtf/index.js?v=6.6.1"></script>
-  <script src="calibration.js?v=6.6.1"></script>
-  <script src="visualizer.js?v=6.6.1"></script>
-  <script src="app.js?v=6.6.1"></script>
+  <script src="binaural-renderer.js?v=6.7"></script>
+  <script src="spatial-engine.js?v=6.7"></script>
+  <script src="modules-a.js?v=6.7"></script>
+  <script src="modules-b.js?v=6.7"></script>
+  <script src="audio-engine.js?v=6.7"></script>
+  <script src="presets.js?v=6.7"></script>
+  <script src="hrtf/index.js?v=6.7"></script>
+  <script src="calibration.js?v=6.7"></script>
+  <script src="visualizer.js?v=6.7"></script>
+  <script src="app.js?v=6.7"></script>
 </body>
 </html>

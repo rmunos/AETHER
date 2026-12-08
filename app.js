@@ -13,13 +13,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // ------------------------------------------------------------------ control table
   const pct = (v) => `${Math.round(v * 100)}%`;
   const CONTROLS = [
-    ['breathRate', 'breath', 'rate', (v) => `${v.toFixed(1)} /min`],
-    ['breathInhale', 'breath', 'inhale', (v) => `${Math.round(v * 100)} %`],
-    ['breathHoldIn', 'breath', 'holdIn', (v) => `${v.toFixed(1)} s`],
-    ['breathHoldOut', 'breath', 'holdOut', (v) => `${v.toFixed(1)} s`],
+    ['breathIn', 'breath', 'inhaleSec', (v) => `${v} s`],
+    ['breathHoldIn', 'breath', 'holdIn', (v) => `${v} s`],
+    ['breathOut', 'breath', 'exhaleSec', (v) => `${v} s`],
+    ['breathHoldOut', 'breath', 'holdOut', (v) => `${v} s`],
     ['reverbMix', 'global', 'reverbMix', pct],
     ['spatialGain', 'spatial', 'gain', pct],
-    ['spatialStageBreaths', 'spatial', 'fountainBreaths', (v) => `${Math.round(v)}`],
     ['spatialSpeed', 'spatial', 'speed', (v) => `${v.toFixed(2)} Hz`],
     ['chaosGain', 'chaos', 'gain', pct],
     ['chaosR', 'chaos', 'r', (v) => `${v.toFixed(2)} (${v < 3.45 ? 'periodic' : v < 3.83 ? 'edge' : 'chaotic'})`],
@@ -30,8 +29,6 @@ document.addEventListener('DOMContentLoaded', () => {
     ['pacBaseFreq', 'pac', 'baseFreq', (v) => `${Math.round(v)} Hz`],
     ['pacTheta', 'pac', 'theta', (v) => `${v.toFixed(1)} Hz ${v < 4 ? 'δ' : v < 8 ? 'θ' : v < 13 ? 'α' : 'β'}`],
     ['pacHarmonics', 'pac', 'harmonics', pct],
-    ['pacGamma', 'pac', 'gamma', (v) => `${Math.round(v)} Hz`],
-    ['pacDepth', 'pac', 'depth', pct],
     ['pacBreath', 'pac', 'breath', pct],
     ['fractalGain', 'fractal', 'gain', pct],
     ['fractalSpeed', 'fractal', 'speed', (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)} oct/s`],
@@ -57,7 +54,7 @@ document.addEventListener('DOMContentLoaded', () => {
   ];
 
   function setParam(mod, key, v) {
-    if (mod === 'breath') { engine.setBreath(key, v); return; }
+    if (mod === 'breath') { engine.setBreath(key, v); buildBreathShape(); return; }
     if (mod === 'global') { if (key === 'reverbMix') engine.setReverbMix(v); return; }
     if (mod === 'spatial' && key === 'fountainBreaths') engine.updateModule('spatial', 'spiralBreaths', v);
     engine.updateModule(mod, key, v);
@@ -113,6 +110,98 @@ document.addEventListener('DOMContentLoaded', () => {
     engine.updateModule(mod, 'enabled', on);
   }
 
+  // ------------------------------------------------------------------ breath pacer shape
+  // circle (no holds), triangle (one hold), square (box breathing); a dot follows the breath around it
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const STAGE_COL = { inhale: '#fbbf24', holdIn: '#94a3b8', exhale: '#a78bfa', holdOut: '#94a3b8' };
+  let breathShape = null;
+  function breathDur() {
+    const b = engine.params.breath;
+    if (engine.breath) return engine.breath.durations();
+    return { inhale: b.inhaleSec || 5, holdIn: b.holdIn || 0, exhale: b.exhaleSec || 5, holdOut: b.holdOut || 0 };
+  }
+  function fmtS(v) { return `${Math.round(v * 10) / 10} s`; }
+  function buildBreathShape() {
+    const svg = $('breathShape');
+    if (!svg) return;
+    const d = breathDur();
+    const hi = d.holdIn > 0.05, ho = d.holdOut > 0.05;
+    const segs = [];
+    const line = (stage, a, b, label, dur) => segs.push({ stage, label, dur, at: (u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u] });
+    let name;
+    if (!hi && !ho) {
+      name = 'Circle: no holds';
+      const cx = 120, cy = 100, r = 72;
+      const fin = d.inhale / (d.inhale + d.exhale);
+      // from the bottom, clockwise: up the left side (in), down the right side (out)
+      const pt = (th) => [cx - r * Math.sin(th), cy + r * Math.cos(th)];
+      segs.push({ stage: 'inhale', label: 'in', dur: d.inhale, at: (u) => pt(u * fin * 2 * Math.PI), arc: [0, fin] });
+      segs.push({ stage: 'exhale', label: 'out', dur: d.exhale, at: (u) => pt((fin + u * (1 - fin)) * 2 * Math.PI), arc: [fin, 1] });
+    } else if (hi && !ho) {
+      name = 'Triangle: hold after breathing in';
+      const A = [120, 172], B = [36, 32], C = [204, 32];
+      line('inhale', A, B, 'in', d.inhale); line('holdIn', B, C, 'hold', d.holdIn); line('exhale', C, A, 'out', d.exhale);
+    } else if (!hi && ho) {
+      name = 'Triangle: hold after breathing out';
+      const A = [36, 168], B = [120, 28], C = [204, 168];
+      line('inhale', A, B, 'in', d.inhale); line('exhale', B, C, 'out', d.exhale); line('holdOut', C, A, 'hold', d.holdOut);
+    } else {
+      name = 'Square: box breathing';
+      const A = [52, 166], B = [52, 34], C = [188, 34], D = [188, 166];
+      line('inhale', A, B, 'in', d.inhale); line('holdIn', B, C, 'hold', d.holdIn); line('exhale', C, D, 'out', d.exhale); line('holdOut', D, A, 'hold', d.holdOut);
+    }
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    const el = (tag, attrs, text) => {
+      const e = document.createElementNS(SVGNS, tag);
+      Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
+      if (text !== undefined) e.textContent = text;
+      svg.appendChild(e);
+      return e;
+    };
+    // centroid for the label offsets and the centre text
+    const pts = [];
+    segs.forEach((sg) => { for (let i = 0; i <= 12; i++) pts.push(sg.at(i / 12)); });
+    const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cy = pts.reduce((a, p) => a + p[1], 0) / pts.length;
+    segs.forEach((sg) => {
+      const n = 40;
+      let dd = '';
+      for (let i = 0; i <= n; i++) { const p = sg.at(i / n); dd += `${i ? 'L' : 'M'}${p[0].toFixed(1)},${p[1].toFixed(1)}`; }
+      sg.path = el('path', { d: dd, fill: 'none', stroke: STAGE_COL[sg.stage], 'stroke-width': 3, 'stroke-linecap': 'round', opacity: 0.45 });
+      const m = sg.at(0.5);
+      const vx = m[0] - cx, vy = m[1] - cy, vl = Math.hypot(vx, vy) || 1;
+      el('text', { x: (m[0] + (vx / vl) * 30).toFixed(1), y: (m[1] + (vy / vl) * 18 + 4).toFixed(1), 'text-anchor': 'middle', class: 'breath-label', fill: STAGE_COL[sg.stage] }, `${sg.label} ${fmtS(sg.dur)}`);
+    });
+    const word = el('text', { x: cx.toFixed(1), y: (cy - 2).toFixed(1), 'text-anchor': 'middle', class: 'breath-word' }, '');
+    const count = el('text', { x: cx.toFixed(1), y: (cy + 22).toFixed(1), 'text-anchor': 'middle', class: 'breath-count' }, '');
+    const dot = el('circle', { r: 8, fill: '#f8fafc', class: 'breath-dot' });
+    breathShape = { segs, word, count, dot };
+    $('breathShapeName').textContent = name;
+    updateBreathShape();
+  }
+  function updateBreathShape() {
+    if (!breathShape) return;
+    const tel = engine.telemetry;
+    const stage = engine.isRunning && tel.breathStage ? tel.breathStage : 'inhale';
+    const p = engine.isRunning && tel.breathP !== undefined ? tel.breathP : 0;
+    const sg = breathShape.segs.find((x) => x.stage === stage) || breathShape.segs[0];
+    const pos = sg.at(Math.max(0, Math.min(1, p)));
+    breathShape.dot.setAttribute('cx', pos[0].toFixed(1));
+    breathShape.dot.setAttribute('cy', pos[1].toFixed(1));
+    breathShape.dot.setAttribute('fill', STAGE_COL[stage]);
+    breathShape.segs.forEach((x) => x.path.setAttribute('opacity', x === sg ? 1 : 0.4));
+    const words = { inhale: 'in', holdIn: 'hold', exhale: 'out', holdOut: 'hold' };
+    breathShape.word.textContent = engine.isRunning ? words[stage] : '';
+    breathShape.word.setAttribute('fill', STAGE_COL[stage]);
+    breathShape.count.textContent = engine.isRunning ? `${Math.max(1, Math.ceil((1 - p) * sg.dur - 0.05))}` : '';
+  }
+  document.querySelectorAll('.breath-chip').forEach((b) => b.addEventListener('click', () => {
+    const [i, hi, o, ho] = b.dataset.breath.split(',').map(Number);
+    engine.setBreath('inhaleSec', i); engine.setBreath('holdIn', hi); engine.setBreath('exhaleSec', o); engine.setBreath('holdOut', ho);
+    syncUI();
+    buildBreathShape();
+    cancelJourneyOnManual();
+  }));
+
   function syncUI() {
     CONTROLS.forEach(([id, mod, key, fmt]) => {
       const el = $(id);
@@ -126,6 +215,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const el = $(id);
       if (el && engine.params[mod][key] !== undefined) el.value = engine.params[mod][key];
     });
+    const b = engine.params.breath;
+    const sig = [b.inhaleSec, b.holdIn, b.exhaleSec, b.holdOut].map((v) => Math.round((v || 0) * 10)).join(',');
+    if (sig !== syncUI.breathSig) { syncUI.breathSig = sig; if (typeof buildBreathShape === 'function') buildBreathShape(); }
     MODULES.forEach((mod) => {
       const el = $(mod + 'Enabled');
       if (el) el.checked = !!engine.params[mod].enabled;
@@ -204,7 +296,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const r = (engine.params.root || 108) / 108;
     const scale = (mod, key, lo, hi) => { if (cfg[mod] && cfg[mod][key]) cfg[mod][key] = Math.max(lo, Math.min(hi, +(cfg[mod][key] * r).toFixed(2))); };
     if (Math.abs(r - 1) > 1e-6) {
-      scale('pac', 'baseFreq', 40, 432);
+      scale('pac', 'baseFreq', 100, 500);
       scale('sub', 'freq', 24, 60);
       scale('fractal', 'center', 65, 528);
     }
@@ -585,14 +677,17 @@ document.addEventListener('DOMContentLoaded', () => {
       $('telemetryBreath').textContent = names[tel.breathStage] || '—';
       $('telemetryBreath').style.color = tel.breathStage === 'inhale' ? '#fbbf24' : tel.breathStage === 'exhale' ? '#a78bfa' : '#94a3b8';
       $('breathFill').style.width = `${Math.round(tel.breathLung * 100)}%`;
-      $('telemetryBreathTimes').textContent = `${d.inhale.toFixed(1)} s in · ${d.exhale.toFixed(1)} s out`;
+      const hold = (v) => (v > 0.05 ? ` · ${fmtS(v)} hold` : '');
+      $('telemetryBreathTimes').textContent = `${fmtS(d.inhale)} in${hold(d.holdIn)} · ${fmtS(d.exhale)} out${hold(d.holdOut)}`;
     }
+    updateBreathShape();
     if (uiDirty && nowMs - lastUi > 250) { syncUI(); uiDirty = false; lastUi = nowMs; }
     viz.draw(nowMs);
   }
 
   applyPreset('rebalGateway', 0);
   syncUI();
+  buildBreathShape();
   requestAnimationFrame(animate);
   window.__aether = { engine, applyPreset, resolveConfig, morphTo, startJourney, calibration, applyEarModel };
 });

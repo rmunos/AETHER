@@ -195,3 +195,20 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .cal-table th { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
 .cal-note { background: rgba(251, 191, 36, 0.08); border-left: 3px solid var(--amber); padding: 8px 10px; border-radius: 6px; }
 .cal-dim { color: var(--text-muted); font-size: 0.78rem; }
+
+/* breath pacer */
+.breath-pacer { display: grid; justify-items: center; gap: 8px; margin: 4px 0 12px; }
+.breath-shape-name { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.04em; color: #cbd5e1; }
+.breath-shape { width: 100%; max-width: 260px; height: auto; }
+.breath-label { font-family: var(--font-mono); font-size: 11px; }
+.breath-word { font-family: var(--font-mono); font-size: 18px; font-weight: 700; letter-spacing: 0.08em; }
+.breath-count { font-family: var(--font-mono); font-size: 16px; fill: #e2e8f0; }
+.breath-dot { filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.7)); }
+.breath-durations { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
+.bd { display: flex; align-items: center; justify-content: center; gap: 4px; font-family: var(--font-mono); font-size: 0.7rem; color: #94a3b8; }
+.bd input { width: 3.4em; background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 6px; color: #e2e8f0; font-family: var(--font-mono); font-size: 0.8rem; padding: 3px 4px; text-align: center; }
+.bd-in span:first-child { color: #fbbf24; }
+.bd-out span:first-child { color: #a78bfa; }
+.breath-patterns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.breath-chip { background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.3); color: #7dd3fc; font-family: var(--font-mono); font-size: 0.66rem; padding: 3px 8px; border-radius: 999px; cursor: pointer; }
+.breath-chip:hover { background: rgba(56, 189, 248, 0.18); }

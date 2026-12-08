@@ -279,11 +279,10 @@
         g.stroke();
       };
       const th = (t) => Math.cos(t * p.theta * Math.PI * 2);
-      plot((t) => th(t) * 0.52 + Math.sin(t * p.gamma * Math.PI * 2) * 0.55 * Math.pow(Math.max(0, th(t)), 2.2) * p.depth * 0.48, '#fbbf24', 2);
-      plot((t) => th(t) * 0.52, 'rgba(56, 189, 248, 0.45)', 1.5);
+      plot((t) => th(t) * 0.52, '#fbbf24', 2);
       g.font = '11px "JetBrains Mono", monospace';
       g.fillStyle = 'rgba(226, 232, 240, 0.85)';
-      g.fillText(`carrier ${Math.round(p.baseFreq)} Hz · beat ${p.theta.toFixed(1)} Hz · γ ${Math.round(p.gamma)} Hz · breath ${Math.round(lung * 100)}%${p.enabled ? '' : ' (module off)'}`, 28, h - 14);
+      g.fillText(`carrier ${Math.round(p.baseFreq)} Hz · beat ${p.theta.toFixed(1)} Hz (between the ears) · breath ${Math.round(lung * 100)}%${p.enabled ? '' : ' (module off)'}`, 28, h - 14);
       const lx = midX + (w - midX) / 2, ly = h / 2, lr = Math.min(w - midX, h) * 0.36;
       g.beginPath();
       g.arc(lx, ly, lr, 0, Math.PI * 2);

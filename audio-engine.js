@@ -31,14 +31,14 @@ class ConsciousnessAudioEngine {
       masterGain: 0.65,
       reverbMix: 0.4,
       root: 108, // tonal centre (Hz): every module is tuned to it
-      breath: { rate: 6, inhale: 0.45, holdIn: 0, holdOut: 0 },
+      breath: { inhaleSec: 5, holdIn: 0, exhaleSec: 5, holdOut: 0 },
       spatial: {
         enabled: true, palette: 'breath', trajectory: 'rebal', rebalMode: 'program', count: 2, gain: 0.9,
         speed: 0.08, distance: 1.9, room: 0.45, cue: 1.0, turns: 1.25, twist: 0, innerSwirl: 0, intensity: 1.0, flow: 'up',
         fountainBreaths: 6, spiralBreaths: 6, renderer: 'structural', earModel: null, manualPos: null
       },
       chaos: { enabled: false, palette: 'hybrid', rhythm: 'avalanche', scale: 'pentatonic', gain: 0.55, r: 3.74, rate: 2.6, register: 0.45, morph: 0.6, space3d: true },
-      pac: { enabled: false, gain: 0.45, baseFreq: 108, harmonics: 0.35, theta: 6.0, gamma: 40, depth: 0.5, breath: 0.6 },
+      pac: { enabled: false, gain: 0.45, baseFreq: 216, harmonics: 0.8, theta: 6.0, breath: 0.4 },
       fractal: { enabled: false, gain: 0.4, speed: 0.04, depth: 0.55, center: 216 },
       sub: { enabled: false, gain: 0.45, freq: 27, pattern: 'breath', pulse: 1.0, warmth: 0.45 },
       ganzfeld: { enabled: false, gain: 0.35, texture: 'surf', color: 0.55, sweep: 0.5 },
@@ -276,7 +276,7 @@ class ConsciousnessAudioEngine {
     const scale = (mod, key, lo, hi) => {
       if (P[mod] && P[mod][key]) P[mod][key] = Math.max(lo, Math.min(hi, +(P[mod][key] * r).toFixed(2)));
     };
-    scale('pac', 'baseFreq', 40, 432);
+    scale('pac', 'baseFreq', 100, 500);
     scale('sub', 'freq', 24, 60);
     scale('fractal', 'center', 65, 528);
     if (!this.ctx) return;

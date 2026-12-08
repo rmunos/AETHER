@@ -10,11 +10,11 @@
       title: '1. REBAL, air',
       desc: 'Two streams of breath, left and right, the left one darker and the right one brighter. Straight up through the body and the head on the inhale; out of the crown, over and down around you on the exhale. Fountain, then spiral, then the sustained balloon.',
       mechTitle: 'REBAL (Resonant Energy Balloon), Monroe Gateway Experience, Discovery #3',
-      mechText: 'Breathe with the sound. INHALE: the energy climbs straight up from the soles through your body and your head. EXHALE: it leaves the crown upwards like a fountain, arcs over, flows down around the outside of your body, curls under the feet and re-enters through the soles. After six breaths the flow becomes a spiral that winds down around you and coils back up; then the balloon is sustained. The two streams use the same type of sound (air, water, voice or harp: choose it in module 01), the left one lower and the right one higher, so you can tell them apart and follow each as it flows down beside you; in the spiral they circle around you. The sounds keep their pitch wherever they are: what moves is their position.',
+      mechText: 'Breathe with the sound. INHALE: the energy climbs straight up from the soles through your body and your head. EXHALE: it leaves the crown upwards like a fountain, arcs over, flows down around the outside of your body, curls under the feet and re-enters through the soles. After six breaths (5 s in, 5 s out) the flow becomes a spiral that winds down around you and coils back up; then the balloon is sustained. The two streams use the same type of sound (air, water, voice or harp: choose it in module 01), the left one lower and the right one higher, so you can tell them apart and follow each as it flows down beside you; in the spiral they circle around you. The sounds keep their pitch wherever they are: what moves is their position.',
       reverbMix: 0.3,
-      breath: { rate: 6, inhale: 0.45, holdIn: 0, holdOut: 0 },
+      breath: { inhaleSec: 5, holdIn: 0, exhaleSec: 5, holdOut: 0 },
       spatial: { enabled: true, trajectory: 'rebal', rebalMode: 'program', palette: 'breath', count: 2, gain: 0.95, distance: 1.9, turns: 1.25, room: 0.45, innerSwirl: 0, fountainBreaths: 6, spiralBreaths: 6 },
-      pac: { enabled: true, gain: 0.16, harmonics: 0.3, theta: 4.0, gamma: 40, depth: 0, breath: 0.7, baseFreq: 108 },
+      pac: { enabled: true, gain: 0.16, harmonics: 0.8, theta: 4.0, breath: 0.7, baseFreq: 216 },
       sub: { enabled: true, pattern: 'breath', gain: 0.24, freq: 27, warmth: 0.5 }
     },
     rebalWaves: {
@@ -23,9 +23,9 @@
       mechTitle: 'REBAL as water waves',
       mechText: 'The same REBAL flow carried by water: the wave gathers while you breathe in, breaks over your head when you breathe out and pours down around you, with bubbling foam that the ears can follow in space. Water is broadband and full of tiny transients, which gives the ears clear direction cues.',
       reverbMix: 0.32,
-      breath: { rate: 6, inhale: 0.45, holdIn: 0, holdOut: 0 },
+      breath: { inhaleSec: 5, holdIn: 0, exhaleSec: 5, holdOut: 0 },
       spatial: { enabled: true, trajectory: 'rebal', rebalMode: 'program', palette: 'waves', count: 2, gain: 0.95, distance: 1.9, turns: 1.25, room: 0.5, innerSwirl: 0, fountainBreaths: 6, spiralBreaths: 6 },
-      pac: { enabled: true, gain: 0.14, harmonics: 0.3, theta: 4.0, gamma: 40, depth: 0, breath: 0.7, baseFreq: 108 },
+      pac: { enabled: true, gain: 0.14, harmonics: 0.8, theta: 4.0, breath: 0.7, baseFreq: 216 },
       sub: { enabled: true, pattern: 'breath', gain: 0.22, freq: 27, warmth: 0.5 }
     },
     rebalChoir: {
@@ -34,9 +34,9 @@
       mechTitle: 'Spiral REBAL with resonant voices',
       mechText: 'The voices recall the Gateway "resonant tuning" hum. Each holds its note of a major chord, so only their positions move: they spiral down around you on the exhale and coil back up the body on the inhale.',
       reverbMix: 0.42,
-      breath: { rate: 5, inhale: 0.42, holdIn: 1, holdOut: 0 },
+      breath: { inhaleSec: 4.5, holdIn: 1, exhaleSec: 6.5, holdOut: 0 },
       spatial: { enabled: true, trajectory: 'rebal', rebalMode: 'spiral', palette: 'choir', count: 2, gain: 0.85, distance: 2.1, turns: 1.5, room: 0.55 },
-      pac: { enabled: true, gain: 0.2, harmonics: 0.4, theta: 5.0, gamma: 40, depth: 0, breath: 0.8, baseFreq: 108 },
+      pac: { enabled: true, gain: 0.2, harmonics: 0.8, theta: 5.0, breath: 0.8, baseFreq: 216 },
       sub: { enabled: true, pattern: 'breath', gain: 0.3, freq: 27, warmth: 0.5 }
     },
     rebalHarp: {
@@ -45,9 +45,9 @@
       mechTitle: 'REBAL traced by harp notes',
       mechText: 'Each stream plays chord notes in a free order along its path; the onsets make the streams easy to follow in space and the notes always agree with each other. Breathe with the sound: straight up through the body on the inhale, out of the crown and down around you on the exhale.',
       reverbMix: 0.38,
-      breath: { rate: 6, inhale: 0.45, holdIn: 0, holdOut: 0 },
+      breath: { inhaleSec: 5, holdIn: 0, exhaleSec: 5, holdOut: 0 },
       spatial: { enabled: true, trajectory: 'rebal', rebalMode: 'program', palette: 'harp', count: 2, gain: 0.9, distance: 1.9, turns: 1.25, room: 0.45, fountainBreaths: 6, spiralBreaths: 6 },
-      pac: { enabled: true, gain: 0.18, harmonics: 0.3, theta: 4.0, gamma: 40, depth: 0, breath: 0.7, baseFreq: 108 },
+      pac: { enabled: true, gain: 0.18, harmonics: 0.8, theta: 4.0, breath: 0.7, baseFreq: 216 },
       sub: { enabled: true, pattern: 'breath', gain: 0.24, freq: 27, warmth: 0.5 }
     },
     surfBowls: {
@@ -56,7 +56,7 @@
       mechTitle: 'Slow paced breathing (≈ 6 breaths / min)',
       mechText: 'Breathing at about six breaths per minute with a longer exhale is the classic "resonance" breathing rate. The surf draws back on the inhale and breaks on the exhale, so you can follow it without counting.',
       reverbMix: 0.4,
-      breath: { rate: 5.5, inhale: 0.4, holdIn: 0, holdOut: 0 },
+      breath: { inhaleSec: 4.5, holdIn: 0, exhaleSec: 6.5, holdOut: 0 },
       spatial: { enabled: true, trajectory: 'sphere', palette: 'bowl', count: 3, gain: 0.8, speed: 0.04, distance: 2.2, room: 0.55 },
       ganzfeld: { enabled: true, texture: 'surf', gain: 0.45, color: 0.55, sweep: 0.7 },
       sub: { enabled: true, pattern: 'heartbeat', gain: 0.35, freq: 32, pulse: 0.9, warmth: 0.45 }
@@ -72,13 +72,13 @@
       ganzfeld: { enabled: true, texture: 'cavern', gain: 0.25, color: 0.55, sweep: 0.6 }
     },
     lucidTheta: {
-      title: '7. Hypnagogic θ–γ',
-      desc: '6 Hz binaural beat with a 40 Hz shimmer on its crests, breath streams orbiting at ear level, dark cavern.',
-      mechTitle: 'Theta-range binaural beat with a gamma-rate shimmer',
-      mechText: 'A 6 Hz interaural beat sits in the theta range associated with drowsy, image-rich states; overtones flutter at 40 Hz on its crests. Evidence that binaural beats entrain brain rhythms is mixed; treat it as a texture that many people find helpful for letting go.',
+      title: '7. Hypnagogic theta beat',
+      desc: '6 Hz binaural beat (heard only with both earphones), breath streams orbiting at ear level, dark cavern.',
+      mechTitle: 'Theta-range binaural beat',
+      mechText: 'Each ear hears a steady chord; the two chords differ by 6 Hz, a rate in the theta range associated with drowsy, image-rich states, so the beat arises inside your head. Evidence that binaural beats entrain brain rhythms is mixed; treat it as a texture that many people find helpful for letting go.',
       reverbMix: 0.5,
       spatial: { enabled: true, trajectory: 'orbit', palette: 'breath', count: 2, gain: 0.55, speed: 0.05, distance: 1.6, room: 0.5 },
-      pac: { enabled: true, gain: 0.6, harmonics: 0.45, theta: 6.0, gamma: 40, depth: 0.8, breath: 0.75, baseFreq: 108 },
+      pac: { enabled: true, gain: 0.6, harmonics: 0.8, theta: 6.0, breath: 0.75, baseFreq: 216 },
       ganzfeld: { enabled: true, texture: 'cavern', gain: 0.22, color: 0.7, sweep: 0.45 },
       sub: { enabled: true, pattern: 'breath', gain: 0.35, freq: 27, warmth: 0.5 }
     },
@@ -98,9 +98,9 @@
       mechTitle: 'Body-focused low frequencies',
       mechText: 'A 30 Hz tone with harmonics, shaped as a slow heartbeat, gives the attention something to rest on in the body while the bowls circle around you.',
       reverbMix: 0.4,
-      breath: { rate: 5, inhale: 0.4 },
+      breath: { inhaleSec: 5, holdIn: 0, exhaleSec: 7, holdOut: 0 },
       spatial: { enabled: true, trajectory: 'orbit', palette: 'bowl', count: 2, gain: 0.7, speed: 0.04, distance: 1.5, room: 0.45 },
-      pac: { enabled: true, gain: 0.35, harmonics: 0.5, theta: 3.0, gamma: 36, depth: 0.3, breath: 0.85, baseFreq: 108 },
+      pac: { enabled: true, gain: 0.35, harmonics: 0.8, theta: 3.0, breath: 0.85, baseFreq: 216 },
       ganzfeld: { enabled: true, texture: 'surf', gain: 0.32, color: 0.75, sweep: 0.5 },
       sub: { enabled: true, pattern: 'heartbeat', gain: 0.6, freq: 30, pulse: 0.85, warmth: 0.65 }
     },
@@ -111,7 +111,7 @@
       mechText: 'A uniform, featureless sound field (usually paired with diffuse light over closed eyes) removes external anchors; after a few minutes many people notice spontaneous imagery.',
       reverbMix: 0.7,
       spatial: { enabled: true, trajectory: 'vertical', palette: 'choir', count: 2, gain: 0.35, speed: 0.03, distance: 2.4, room: 0.65 },
-      pac: { enabled: true, gain: 0.35, harmonics: 0.3, theta: 4.5, gamma: 40, depth: 0.4, breath: 0.6, baseFreq: 108 },
+      pac: { enabled: true, gain: 0.35, harmonics: 0.8, theta: 4.5, breath: 0.6, baseFreq: 216 },
       ganzfeld: { enabled: true, texture: 'cavern', gain: 0.7, color: 0.65, sweep: 0.8 }
     },
     shamanic: {
@@ -149,11 +149,11 @@
       title: 'REBAL session',
       steps: [
         { at: 0, fade: 8, label: 'Settle. Let the surf set your breathing: in as the wave draws back, out as it breaks.', preset: 'surfBowls', over: { spatial: { gain: 0.45 }, sub: { pattern: 'breath', gain: 0.3 } } },
-        { at: 150, fade: 20, label: 'Resonant tuning. Hum softly with the voices on each exhale if you like.', preset: 'rebalChoir', over: { spatial: { trajectory: 'orbit', speed: 0.03, count: 3 }, breath: { rate: 6, holdIn: 0 } } },
+        { at: 150, fade: 20, label: 'Resonant tuning. Hum softly with the voices on each exhale if you like.', preset: 'rebalChoir', over: { spatial: { trajectory: 'orbit', speed: 0.03, count: 3 }, breath: { inhaleSec: 4.5, holdIn: 0, exhaleSec: 5.5 } } },
         { at: 300, fade: 12, label: 'REBAL fountain. Inhale straight up through the body and the head; exhale out of the crown, down around you, in at the soles.', preset: 'rebalGateway', over: { spatial: { rebalMode: 'fountain' } } },
         { at: 480, fade: 10, label: 'REBAL spiral. Wind the energy down around you, coil it back up inside.', preset: 'rebalGateway', over: { spatial: { rebalMode: 'spiral' } } },
-        { at: 660, fade: 25, label: 'Sustain the balloon. Let the breath slow down; rest inside the field.', preset: 'rebalGateway', over: { spatial: { rebalMode: 'balloon', gain: 0.75 }, breath: { rate: 5 }, pac: { theta: 4.0, gain: 0.35 } } },
-        { at: 1020, fade: 40, label: 'Return. The beat rises to alpha; feel your body, wriggle your fingers.', preset: 'horizon', over: { fractal: { speed: 0.02, gain: 0.35 }, pac: { enabled: true, theta: 10, gain: 0.3, depth: 0.2, harmonics: 0.3, baseFreq: 108, breath: 0.5, gamma: 40 } } },
+        { at: 660, fade: 25, label: 'Sustain the balloon. Let the breath slow down; rest inside the field.', preset: 'rebalGateway', over: { spatial: { rebalMode: 'balloon', gain: 0.75 }, breath: { inhaleSec: 6, exhaleSec: 6 }, pac: { theta: 4.0, gain: 0.35 } } },
+        { at: 1020, fade: 40, label: 'Return. The beat rises to alpha; feel your body, wriggle your fingers.', preset: 'horizon', over: { fractal: { speed: 0.02, gain: 0.35 }, pac: { enabled: true, theta: 10, gain: 0.3, harmonics: 0.8, baseFreq: 216, breath: 0.5 } } },
         { at: 1200, end: true, label: 'End of session.' }
       ]
     },

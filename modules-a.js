@@ -310,9 +310,15 @@
   }
 
   // ==========================================================================================
-  // 03 — Binaural beat & θ–γ shimmer
+  // 03 — Binaural beat
   // ==========================================================================================
-  const HARM_GAINS = [1.0, 0.42, 0.22, 0.1];
+  // Each ear gets a steady chord: tone k is at c*m_k - b/2 in the left ear and c*m_k + b/2 in the right ear, so every
+  // pair differs by exactly b Hz. Nothing in either ear alone varies at b: the beat exists only when both ears hear
+  // their chord (binaural integration). Binaural beats are clearest for carriers of about 200-500 Hz (Licklider et al.
+  // 1950; Oster 1973): the chord spans c, 1.5c, 2c, 2.5c with c = 216 Hz (2 x the tonal centre) by default.
+  // The module goes to the dry bus only: a reverb or a stereo panner would mix the ears and make the beat acoustic.
+  const BEAT_MULT = [1, 1.5, 2, 2.5];
+  const BEAT_WEIGHT = [1, 0.85, 0.7, 0.55];
 
   class BinauralBeatModule {
     constructor(engine) {
@@ -323,115 +329,65 @@
       this.binBus = ctx.createGain();
       this.binBus.gain.value = 0;
       this.binBus.connect(engine.dryBus);
-      this.shimBus = ctx.createGain();
-      this.shimBus.gain.value = 0;
-      this.shimBus.connect(engine.dryBus);
-      this.shimBus.connect(engine.reverbSendGain);
       const merger = ctx.createChannelMerger(2);
       merger.connect(this.binBus);
       this.swell = [ctx.createGain(), ctx.createGain()];
-      this.lp = [ctx.createBiquadFilter(), ctx.createBiquadFilter()];
       this.oscs = [[], []];
       this.gains = [[], []];
       for (let ch = 0; ch < 2; ch++) {
-        this.lp[ch].type = 'lowpass';
-        this.lp[ch].Q.value = 0.7;
-        this.lp[ch].connect(this.swell[ch]);
         this.swell[ch].connect(merger, 0, ch);
-        for (let k = 0; k < 4; k++) {
+        for (let k = 0; k < BEAT_MULT.length; k++) {
           const o = ctx.createOscillator();
           const g = ctx.createGain();
+          g.gain.value = 0;
           o.connect(g);
-          g.connect(this.lp[ch]);
+          g.connect(this.swell[ch]);
           o.start();
           this.oscs[ch].push(o);
           this.gains[ch].push(g);
         }
       }
-      // θ-gated shimmer: overtones of the carrier, amplitude-modulated at the γ rate
-      this.shimOsc = [2, 3, 5].map((h) => {
-        const o = ctx.createOscillator();
-        o.type = 'sine';
-        o.start();
-        return { o, h };
-      });
-      this.shimFilter = ctx.createBiquadFilter();
-      this.shimFilter.type = 'bandpass';
-      this.shimFilter.Q.value = 1.6;
-      [0.38, 0.24, 0.14].forEach((a, i) => {
-        const g = ctx.createGain();
-        g.gain.value = a;
-        this.shimOsc[i].o.connect(g);
-        g.connect(this.shimFilter);
-      });
-      this.gamma = ctx.createOscillator();
-      this.gammaDepth = ctx.createGain();
-      this.gammaDepth.gain.value = 0.32;
-      this.am = ctx.createGain();
-      this.am.gain.value = 0.68;
-      this.gamma.connect(this.gammaDepth);
-      this.gammaDepth.connect(this.am.gain);
-      this.gate = ctx.createGain();
-      this.gate.gain.value = 0;
-      this.shimFilter.connect(this.am);
-      this.am.connect(this.gate);
-      this.gate.connect(this.shimBus);
-      this.gamma.start();
       this._retune(true);
     }
 
     _retune(immediate) {
       const now = this.ctx.currentTime;
       const tc = immediate ? 0.001 : 0.05;
-      const c = this.p.baseFreq || this.engine.params.root;
+      const c = this.p.baseFreq || 2 * this.engine.params.root;
       const half = (this.p.theta || 6) / 2;
-      const h = clamp(this.p.harmonics !== undefined ? this.p.harmonics : 0.35, 0, 1);
-      for (let k = 0; k < 4; k++) {
-        // each partial pair beats at exactly theta Hz: (k+1)c -/+ theta/2
-        this.oscs[0][k].frequency.setTargetAtTime((k + 1) * c - half, now, tc);
-        this.oscs[1][k].frequency.setTargetAtTime((k + 1) * c + half, now, tc);
-        const g = HARM_GAINS[k] * (k === 0 ? 1 : h);
-        this.gains[0][k].gain.setTargetAtTime(g, now, tc);
-        this.gains[1][k].gain.setTargetAtTime(g, now, tc);
+      const h = clamp(this.p.harmonics !== undefined ? this.p.harmonics : 0.8, 0, 1);
+      const w = BEAT_WEIGHT.map((x, k) => (k === 0 ? x : x * h));
+      const norm = 0.55 / Math.sqrt(w.reduce((a, x) => a + x * x, 0)); // about -8 dB rms per ear at full level
+      for (let k = 0; k < BEAT_MULT.length; k++) {
+        const f = c * BEAT_MULT[k];
+        this.oscs[0][k].frequency.setTargetAtTime(f - half, now, tc);
+        this.oscs[1][k].frequency.setTargetAtTime(f + half, now, tc);
+        this.gains[0][k].gain.setTargetAtTime(w[k] * norm, now, tc);
+        this.gains[1][k].gain.setTargetAtTime(w[k] * norm, now, tc);
       }
-      this.shimOsc.forEach(({ o, h: m }) => o.frequency.setTargetAtTime(c * m, now, tc));
-      this.gamma.frequency.setTargetAtTime(this.p.gamma || 40, now, 0.02);
     }
 
     update(key) {
       const now = this.ctx.currentTime;
       const on = this.p.enabled;
-      this.binBus.gain.setTargetAtTime(on ? this.p.gain * 0.75 : 0, now, 0.08);
-      this.shimBus.gain.setTargetAtTime(on ? this.p.gain * 0.4 : 0, now, 0.08);
-      if (['baseFreq', 'theta', 'harmonics', 'gamma', 'enabled'].includes(key)) this._retune(false);
+      this.binBus.gain.setTargetAtTime(on ? this.p.gain : 0, now, 0.08);
+      if (['baseFreq', 'theta', 'harmonics', 'enabled', 'root', 'init'].includes(key)) this._retune(false);
     }
 
     tick(now, elapsed, isBg, b) {
       const p = this.p;
       const tel = this.engine.telemetry;
-      if (!p.enabled) {
-        tel.gammaEnvelope = 0;
-        return;
-      }
-      const c = p.baseFreq || this.engine.params.root;
-      const th = (elapsed * p.theta * TAU) % TAU;
-      const crest = Math.pow(Math.max(0, Math.cos(th)), 2.6);
+      tel.gammaEnvelope = 0;
+      tel.pacIndex = 0;
+      if (!p.enabled) return;
+      // breath swell: the same slow level change in both ears, at the breath rate (far below the beat)
       const lung = b ? b.lung : 0.5;
-      const bd = p.breath;
-      const breathAmp = 1 - bd * 0.4 + bd * 0.6 * Math.pow(lung, 1.2);
-      const tc = isBg ? 0.06 : 0.02;
-      this.shimFilter.frequency.setTargetAtTime(Math.min(8500, c * (2.2 + lung * (2 + bd * 4))), now, tc);
-      const cut = Math.min(8000, c * (3 + lung * (2 + bd * 4)));
-      this.lp[0].frequency.setTargetAtTime(cut, now, tc);
-      this.lp[1].frequency.setTargetAtTime(cut, now, tc);
-      const swell = 0.85 * (1 - bd * 0.15 + bd * 0.2 * lung);
+      const bd = clamp(p.breath || 0, 0, 1);
+      const swell = 1 - bd * 0.25 + bd * 0.25 * lung;
+      const tc = isBg ? 0.06 : 0.03;
       this.swell[0].gain.setTargetAtTime(swell, now, tc);
       this.swell[1].gain.setTargetAtTime(swell, now, tc);
-      const g = p.depth <= 0.005 ? 0 : p.depth * crest * 0.75 * breathAmp;
-      this.gate.gain.setTargetAtTime(g, now, isBg ? 0.05 : 0.015);
-      tel.thetaPhase = th;
-      tel.gammaEnvelope = g;
-      tel.pacIndex = p.depth;
+      tel.thetaPhase = (elapsed * p.theta * TAU) % TAU;
     }
   }
 
