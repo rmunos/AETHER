@@ -28,7 +28,7 @@
 
 // Level trim after the v6.5 reverb calibration: until v6.4 an over-loud hall/room reverb carried this module's loudness.
   const CHAOS_TRIM = 7.2;
-  const SHEPARD_TRIM = 5.6;
+  const SHEPARD_TRIM = 5.0;
 
   class ChaosModule {
     constructor(engine) {
@@ -394,7 +394,8 @@
   // ==========================================================================================
   // 04 — Shepard–Risset horizon
   // ==========================================================================================
-  const SHEPARD_VOICES = 8; // one octave apart, spanning 8 octaves
+  const SHEPARD_VOICES = 8; // octaves spanned (3 chord notes per octave)
+  const CHORD_SEMIS = [0, 12 * Math.log2(5 / 4), 12 * Math.log2(3 / 2), 12]; // root, just major third, fifth, octave
 
   class ShepardModule {
     constructor(engine) {
@@ -438,36 +439,62 @@
       const dt = Math.min(0.1, now - this.lastT);
       this.lastT = now;
       if (!p.enabled) return;
-      this.offset += p.speed * dt; // octaves per second
-      const center = p.center || this.engine.params.root * 2;
-      const fLow = center / Math.pow(2, SHEPARD_VOICES / 2);
+      // Harmonic staircase: the notes of the major triad of the tonal centre (root, third, fifth; just ratios 1,
+      // 5/4, 3/2) in every octave, under a fixed raised-cosine envelope. Every few seconds all of them step up (or
+      // down) to the next chord note with a short glide, so the chord rises forever without arriving and every
+      // note always belongs to the chord (Shepard's discrete scale, here on chord notes; steps < 6 semitones keep
+      // the direction unambiguous).
+      const N = SHEPARD_VOICES;
+      const SLOTS = 3 * N;
+      const sp = p.speed || 0;
+      const dir = sp < 0 ? -1 : 1;
+      const stepsPerSec = Math.max(0.005, Math.abs(sp)) * 3;
+      this.tau = (this.tau || 0) + stepsPerSec * dt;
+      const period = 1 / stepsPerSec;
+      const glideFrac = Math.min(0.4, 1.2 / period);
+      const k0 = Math.floor(this.tau);
+      const u = this.tau - k0;
+      const x = u < 1 - glideFrac ? 0 : (u - (1 - glideFrac)) / glideFrac;
+      const g = x * x * (3 - 2 * x);
+      const offset = dir * (k0 + g);
+      const root = this.engine.params.root || 108;
+      // spectral centre snapped to an octave of the tonal centre (so the chord stays in tune with the other modules)
+      const centerOct = Math.round(Math.log2((p.center || root * 2) / root));
+      const fLow = (root * Math.pow(2, centerOct)) / Math.pow(2, N / 2);
       const depth = p.depth;
       const tc = isBg ? 0.06 : 0.03;
-      for (let i = 0; i < SHEPARD_VOICES; i++) {
-        const v = this.voices[i];
-        const pos = (((i + this.offset) % SHEPARD_VOICES) + SHEPARD_VOICES) % SHEPARD_VOICES / SHEPARD_VOICES; // 0..1
-        const f = fLow * Math.pow(2, pos * SHEPARD_VOICES);
-        const bell = 0.5 - 0.5 * Math.cos(pos * TAU); // raised cosine over log-frequency
+      const sm = (e0, e1, v) => { const q = clamp((v - e0) / (e1 - e0), 0, 1); return q * q * (3 - 2 * q); };
+      for (let j = 0; j < SLOTS; j++) {
+        const v = this.voices[Math.floor(j / 3)];
+        const pt = v.parts[j % 3];
+        const P = ((((j + offset) % SLOTS) + SLOTS) % SLOTS);
+        const oct = Math.floor(P / 3);
+        const r = P - 3 * oct;
+        const d = Math.min(2, Math.floor(r));
+        const semis = 12 * oct + CHORD_SEMIS[d] + (r - d) * (CHORD_SEMIS[d + 1] - CHORD_SEMIS[d]);
+        const pos = semis / (12 * N); // 0..1 over the log-frequency range
+        const f = fLow * Math.pow(2, semis / 12);
+        const bell = 0.5 - 0.5 * Math.cos(pos * TAU);
+        // slow, irregular swells of each note (harmonic bloom)
         const rate = 0.18 * Math.pow(2, pos * 3);
-        const ph = elapsed * rate * TAU + i * 0.785;
-        const w = (o) => 0.52 * Math.sin(ph + o) + 0.26 * Math.sin(2 * ph + 0.8 + o) + 0.14 * Math.sin(4 * ph + 1.9 + o) + 0.08 * Math.sin(8 * ph + 0.4 + o);
-        const amps = [
-          bell * (1 - depth * 0.5 + depth * 0.5 * Math.pow(0.5 + 0.5 * w(0), 1.8)) * 0.16,
-          depth <= 0.005 ? 0 : bell * depth * Math.pow(0.5 + 0.5 * w(2.094), 2) * 0.1,
-          depth <= 0.005 ? 0 : bell * depth * Math.pow(0.5 + 0.5 * w(4.188), 2) * 0.12
-        ];
-        v.parts.forEach((pt, k) => {
-          const ratio = k === 0 ? 1 : k === 1 ? (i % 2 ? 1.125 : 1.25) : 1.5;
-          pt.o.frequency.setTargetAtTime(Math.min(9000, f * ratio), now, tc);
-          pt.g.gain.setTargetAtTime(amps[k], now, tc);
-        });
-        v.pan.pan.setTargetAtTime(Math.sin(pos * TAU + elapsed * 0.05) * 0.7, now, 0.1);
-        const tv = this.engine.telemetry.shepardVoices[i];
-        tv.octavePos = pos;
-        tv.freq = f;
-        tv.amp = amps[0] / 0.16 + (amps[1] + amps[2]) * 2.5;
-        tv.ripple = depth * w(0);
+        const ph = elapsed * rate * TAU + j * 0.785;
+        const w = 0.5 + 0.5 * (0.52 * Math.sin(ph) + 0.26 * Math.sin(2 * ph + 0.8) + 0.14 * Math.sin(4 * ph + 1.9) + 0.08 * Math.sin(8 * ph + 0.4));
+        // open voicing: thirds and fifths only where they are not rough (close intervals are rough in the bass)
+        const cls0 = (((j + dir * k0) % 3) + 3) % 3; // chord note of this slot before the current step
+        const cls1 = (((cls0 + dir) % 3) + 3) % 3;
+        const cw = (c) => (c === 0 ? 1 : c === 2 ? sm(170, 340, f) : sm(300, 520, f));
+        const a = bell * ((1 - g) * cw(cls0) + g * cw(cls1)) * (1 - depth * 0.6 + depth * 0.6 * Math.pow(w, 1.8)) * 0.12;
+        pt.o.frequency.setTargetAtTime(Math.min(9000, f), now, tc);
+        pt.g.gain.setTargetAtTime(a, now, tc);
+        if (j % 3 === 0) {
+          const tv = this.engine.telemetry.shepardVoices[j / 3];
+          tv.octavePos = pos;
+          tv.freq = f;
+          tv.amp = a / 0.1;
+          tv.ripple = depth * (2 * w - 1);
+        }
       }
+      this.voices.forEach((v, i) => v.pan.pan.setTargetAtTime(Math.sin((i / N) * TAU + elapsed * 0.05) * 0.6, now, 0.1));
     }
   }
 

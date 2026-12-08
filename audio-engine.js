@@ -143,6 +143,15 @@ class ConsciousnessAudioEngine {
     // ---- binaural renderer + natural room for spatialised sources
     this.renderer = new window.AetherBinaural.BinauralRenderer(ctx, { sources: 13 });
     await this.renderer.init();
+    // singing voices for module 01 (AudioWorklet); without it module 01 falls back to oscillators
+    this.voiceSynth = null;
+    if (this.renderer.workletAvailable && window.AetherVoice) {
+      try {
+        this.voiceSynth = await window.AetherVoice.create(ctx);
+      } catch (e) {
+        console.warn('[AETHER] voice synthesis unavailable', e);
+      }
+    }
     this.spatialBus = ctx.createGain();
     this.spatialBus.connect(this.mixBus);
     this.renderer.output.connect(this.spatialBus);

@@ -84,9 +84,9 @@
     },
     horizon: {
       title: '8. Endless horizon',
-      desc: 'An endlessly rising Shepard–Risset glissando, soft chimes far away, a slow pulse.',
-      mechTitle: 'Shepard–Risset paradox',
-      mechText: 'Octave-spaced voices glide upwards forever under a fixed spectral envelope, so the sound rises without arriving. Combined with distant, wandering chimes it opens a sense of space and suspends the feeling of linear time.',
+      desc: 'An endlessly rising staircase on the notes of one chord (Shepard–Risset), soft chimes far away, a slow pulse.',
+      mechTitle: 'Shepard–Risset paradox, in harmony',
+      mechText: 'The notes of one chord, in every octave, step upwards forever under a fixed spectral envelope, so the sound rises without arriving while staying consonant. Combined with distant, wandering chimes it opens a sense of space and suspends the feeling of linear time.',
       reverbMix: 0.65,
       spatial: { enabled: true, trajectory: 'sphere', palette: 'chimes', count: 3, gain: 0.5, speed: 0.04, distance: 3.0, room: 0.7 },
       fractal: { enabled: true, gain: 0.6, speed: 0.05, depth: 0.7, center: 216 },

@@ -75,7 +75,7 @@
   // the lower and the higher sound swap sides every breath (when the streams meet on the body axis)
   const MIRROR = [2, 3, 0, 1];
   // Level trims per palette after the v6.5 reverb calibration (until v6.4 an over-loud room reverb carried the level)
-  const PALETTE_TRIM = { breath: 2.4, waves: 2.1, choir: 1.2, harp: 3.2, water: 9.0, bowl: 2.0, chimes: 7.8 };
+  const PALETTE_TRIM = { breath: 2.4, waves: 2.1, choir: 6.7, harp: 3.2, water: 9.0, bowl: 2.0, chimes: 7.8 };
   const TEST_TRIM = 3.3;
   // voice / bowl note per side (harmonics of root/2): left 2x root, right 3x root (a fifth higher), front 2.5x, back 1.5x
   const DIR_NOTE = [5, 6, 3, 4];
@@ -373,6 +373,10 @@
       this.noiseBuf = this._pinkNoise(6);
       this.foamBuf = this._foamBuffer(6);
       this.wave = this._voiceWave();
+      // singing voices (voice-synth.js): one output per stream; null -> oscillator fallback
+      this.voiceSynth = engine.voiceSynth || null;
+      this.voiceOn = [false, false, false, false];
+      this.voiceOffT = [0, 0, 0, 0];
       this.streams = [];
       for (let k = 0; k < MAX_STREAMS; k++) this.streams.push(this._buildStream(k));
       this.telemetry.spatialVoices = this.streams.map((_, k) => ({ index: k, x: 0, y: 0, z: -1, w: 0, active: false, level: 0 }));
@@ -550,8 +554,29 @@
       s.foamG.connect(s.waveVCA);
       s.waveVCA.connect(s.out);
 
-      // ---- choir: a fixed chord note per stream, chorus of three detuned voices with their own vibrato,
-      //      low-pass and fixed vowel formants ("ah")
+      // ---- voice: a small group of singers per stream, synthesised with a model of the human voice
+      //      (voice-synth.js); without AudioWorklet, three detuned oscillators with vowel formants
+      s.harmVCA = amp(0);
+      s.harmVCA.connect(s.out);
+      s.voices = [];
+      if (this.voiceSynth) this.voiceSynth.node.connect(s.harmVCA, k, 0);
+      else this._oscVoices(s, k, amp, filt);
+
+      // ---- one-shot grains (harp notes, droplets, bowl strikes, chimes, test bursts)
+      s.grains = amp(1);
+      s.grains.connect(s.out);
+
+      const t = ctx.currentTime;
+      s.noise.start(t, (0.37 + 0.97 * k) % 5.5); // different offsets: the streams stay uncorrelated
+      s.foam.start(t, (0.81 + 1.31 * k) % 5.5);
+      s.voices.forEach(({ o, lfo }) => { o.start(t); lfo.start(t); });
+      s.lfos.forEach((o) => o.start(t));
+      return s;
+    }
+
+    /** fallback voice (no AudioWorklet): three detuned oscillators, low-pass and vowel formants */
+    _oscVoices(s, k, amp, filt) {
+      const ctx = this.ctx;
       s.vMix = amp(0.42);
       s.voices = [-7, 1, 8].map((cents, v) => {
         const o = ctx.createOscillator();
@@ -571,25 +596,12 @@
       s.vF2 = filt('peaking', 1080, 4.5, 8);
       s.vF3 = filt('peaking', 2450, 5.0, 3);
       s.vHP = filt('highpass', 85, 0.7);
-      s.harmVCA = amp(0);
       s.vMix.connect(s.vLP);
       s.vLP.connect(s.vF1);
       s.vF1.connect(s.vF2);
       s.vF2.connect(s.vF3);
       s.vF3.connect(s.vHP);
       s.vHP.connect(s.harmVCA);
-      s.harmVCA.connect(s.out);
-
-      // ---- one-shot grains (harp notes, droplets, bowl strikes, chimes, test bursts)
-      s.grains = amp(1);
-      s.grains.connect(s.out);
-
-      const t = ctx.currentTime;
-      s.noise.start(t, (0.37 + 0.97 * k) % 5.5); // different offsets: the streams stay uncorrelated
-      s.foam.start(t, (0.81 + 1.31 * k) % 5.5);
-      s.voices.forEach(({ o, lfo }) => { o.start(t); lfo.start(t); });
-      s.lfos.forEach((o) => o.start(t));
-      return s;
     }
 
     _root() {
@@ -613,14 +625,40 @@
       return this.params.palette;
     }
 
-    _tuneVoices(s, immediate) {
+    _tuneVoices(s, immediate, t) {
       const now = this.ctx.currentTime;
+      if (this.voiceSynth) {
+        // the singers glide to the new note themselves (portamento, then vibrato fades in)
+        const prm = this.voiceSynth.f0[s.k];
+        const at = Math.max(now, t || now);
+        prm.cancelScheduledValues(at);
+        prm.setValueAtTime(this._note(s), at);
+        s.toneTuned = s.tone;
+        return;
+      }
       const vib = this._kind() === 'choir' ? 9 : 4;
       s.voices.forEach(({ o, depth }) => {
         o.frequency.setTargetAtTime(this._note(s), now, immediate ? 0.001 : 0.08);
         depth.gain.setTargetAtTime(vib, now, immediate ? 0.001 : 0.1);
       });
       s.toneTuned = s.tone;
+    }
+
+    /** switch the singers of each stream on at once, off 0.8 s after their stream has faded out */
+    _voiceActivity(now, want) {
+      const vs = this.voiceSynth;
+      if (!vs) return;
+      let changed = false;
+      for (let k = 0; k < 4; k++) {
+        if (want[k]) {
+          this.voiceOffT[k] = 0;
+          if (!this.voiceOn[k]) { this.voiceOn[k] = true; changed = true; }
+        } else if (this.voiceOn[k]) {
+          if (!this.voiceOffT[k]) this.voiceOffT[k] = now + 0.8;
+          else if (now >= this.voiceOffT[k]) { this.voiceOn[k] = false; this.voiceOffT[k] = 0; changed = true; }
+        }
+      }
+      if (changed) vs.setActive(this.voiceOn.slice());
     }
 
     _applyPalette(initial) {
@@ -770,7 +808,7 @@
       s.ih += ((stage === 'inhale' ? 1 : 0) - s.ih) * 0.15;
       const ih = s.ih;
       // a tone swap happens while the streams are together on the body axis: switch at once (no glide)
-      if (s.toneTuned !== s.tone) this._tuneVoices(s, s.toneTuned >= 0);
+      if (s.toneTuned !== s.tone) this._tuneVoices(s, s.toneTuned >= 0, t);
       const d = s.tone || 0;
       const kind = this._kind();
 
@@ -803,6 +841,17 @@
       R(s.foamG.gain, 1.4 * foam * wv.foam);
       R(s.waveVCA.gain, gWave * gate);
       R(s.harmVCA.gain, gVoice * gate);
+      if (this.voiceSynth && kind === 'choir') {
+        // a chant per breath, the same for every stream: a hum opening to "oo" while the energy rises, "oh" as it
+        // leaves the crown, closing again to a hum by the end of the exhale (the pitch never changes)
+        let vow;
+        if (stage === 'inhale') vow = 0.35 + 0.85 * smooth(0, 1, sp);
+        else if (stage === 'holdIn') vow = 1.2;
+        else if (stage === 'exhale') vow = sp < 0.2 ? 1.2 + 0.9 * smooth(0, 0.2, sp) : 2.1 - 1.8 * smooth(0.2, 1, sp);
+        else vow = 0.3;
+        if (isRebal && res.mode === 'balloon') vow = 1.6;
+        R(this.voiceSynth.vowel[k], vow);
+      }
       return { lvl, energy: clamp(lvl, 0, 1) };
     }
 
@@ -946,6 +995,7 @@
           this.streams.forEach((s) => this._muteStream(s, now, 0.08));
           this._muted = true;
         }
+        this._voiceActivity(now, [false, false, false, false]);
         this.telemetry.spatialVoices.forEach((v) => { v.active = false; });
         this.telemetry.spatialStage.active = false;
         return;
@@ -957,6 +1007,8 @@
       const phase = this.breath.phase; // clock already advanced to tSched by the engine
       const res = this._streamPositions(tSched, phase);
       const n = res.n;
+      const sing = p.palette === 'choir' && p.trajectory !== 'test';
+      this._voiceActivity(now, [0, 1, 2, 3].map((k) => sing && k < n));
       const norm = 1 / Math.sqrt(n);
       const stageNow = res.stage;
 

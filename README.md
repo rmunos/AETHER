@@ -60,7 +60,7 @@ MIT KEMAR (Gardner & Martin, JASA 1995), free use with citation.
 | 01 | 3D space & REBAL | REBAL fountain/spiral/balloon, orbit, vertical loop, sphere wander, localisation check, drag-to-place |
 | 02 | Edge of chaos | logistic map + Hénon attractor choose notes, timbres, rhythm and 3D position; motifs mutate before looping |
 | 03 | Binaural beat | four-tone chord per ear (216-540 Hz), every pair beating at the same rate; nothing pulses in one ear alone; breath swell |
-| 04 | Shepard–Risset | 8 voices exactly one octave apart under a raised-cosine envelope, with thirds and fifths blooming |
+| 04 | Shepard–Risset | endless staircase on the chord notes (root, just third, fifth in every octave) under a raised-cosine envelope; always consonant |
 | 05 | Somatic | 24-60 Hz with harmonics: swells with each exhale, slow heartbeat, pulse or steady |
 | 06 | Textures | ocean surf paced by the breath, pink-noise cavern with drifting vowels, rain, wind |
 | 07 | Close-up & ritual | whisper, crackles, ear-to-ear wood taps, overtone chant, rendered in the near field |
@@ -79,9 +79,10 @@ visualizer.js         canvas: two orthographic views with the REBAL torus, binau
 presets.js            presets and guided sessions
 audio-engine.js       engine core: buses, limiter, hall + room reverbs, breath clock, module scheduling
 binaural-renderer.js  AudioWorklet structural binaural renderer + browser-HRTF fallback
+voice-synth.js        singing voices (AudioWorklet source-filter model: glottal pulses, formants, choir)
 spatial-engine.js     Module 01: breath clock, REBAL geometry, stream generators
 modules-a.js          Modules 02-04
-modules-b.js          Modules 05-07
+modules-b.js          Modules 05-08
 docs.html             user guide
 calibration.js        ear-model calibration (tournament + blind test)
 hrtf/                 measured ear models (HUTUBS listeners, MIT KEMAR)

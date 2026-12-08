@@ -10,7 +10,7 @@
   <title>AETHER // 3D sound for meditation and expanded states</title>
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
   <link rel="apple-touch-icon" href="icon-512.png" />
-  <link rel="stylesheet" href="styles.css?v=6.8" />
+  <link rel="stylesheet" href="styles.css?v=6.9.1" />
 </head>
 <body>
   <div class="app-shell">
@@ -368,7 +368,7 @@
               <label class="toggle-switch"><input type="checkbox" id="fractalEnabled" /><span class="slider"></span></label>
             </div>
           </div>
-          <p class="module-subtitle">Eight voices exactly one octave apart glide forever under a fixed spectral envelope: the pitch keeps rising (or falling) without ever arriving. Thirds and fifths bloom at several time scales.</p>
+          <p class="module-subtitle">An endless staircase on the notes of one chord: root, third and fifth in every octave step up together, a few seconds per step, under a fixed spectral envelope, so the chord keeps rising (or falling) without ever arriving and always stays in tune with the tonal centre.</p>
           <div class="control-list">
             <div class="control-row two-col">
               <div>
@@ -376,7 +376,7 @@
                 <input type="range" id="fractalGain" min="0" max="1" step="0.01" value="0.4" />
               </div>
               <div>
-                <div class="control-label"><span>Drift</span><span class="mono-val" id="fractalSpeedVal">+0.04 oct/s</span></div>
+                <div class="control-label"><span>Rise speed</span><span class="mono-val" id="fractalSpeedVal">+0.04 oct/s</span></div>
                 <input type="range" id="fractalSpeed" min="-0.25" max="0.25" step="0.01" value="0.04" />
               </div>
             </div>
@@ -386,7 +386,7 @@
                 <input type="range" id="fractalDepth" min="0" max="1" step="0.01" value="0.55" />
               </div>
               <div>
-                <div class="control-label"><span>Spectral centre</span><span class="mono-val" id="fractalCenterVal">216 Hz</span></div>
+                <div class="control-label"><span>Register</span><span class="mono-val" id="fractalCenterVal">216 Hz</span></div>
                 <input type="range" id="fractalCenter" min="65" max="528" step="1" value="216" />
               </div>
             </div>
@@ -580,15 +580,16 @@
 
   <audio id="bgAudioKeepAlive" src="silence.wav" loop playsinline preload="auto"></audio>
 
-  <script src="binaural-renderer.js?v=6.8"></script>
-  <script src="spatial-engine.js?v=6.8"></script>
-  <script src="modules-a.js?v=6.8"></script>
-  <script src="modules-b.js?v=6.8"></script>
-  <script src="audio-engine.js?v=6.8"></script>
-  <script src="presets.js?v=6.8"></script>
-  <script src="hrtf/index.js?v=6.8"></script>
-  <script src="calibration.js?v=6.8"></script>
-  <script src="visualizer.js?v=6.8"></script>
-  <script src="app.js?v=6.8"></script>
+  <script src="binaural-renderer.js?v=6.9.1"></script>
+  <script src="voice-synth.js?v=6.9.1"></script>
+  <script src="spatial-engine.js?v=6.9.1"></script>
+  <script src="modules-a.js?v=6.9.1"></script>
+  <script src="modules-b.js?v=6.9.1"></script>
+  <script src="audio-engine.js?v=6.9.1"></script>
+  <script src="presets.js?v=6.9.1"></script>
+  <script src="hrtf/index.js?v=6.9.1"></script>
+  <script src="calibration.js?v=6.9.1"></script>
+  <script src="visualizer.js?v=6.9.1"></script>
+  <script src="app.js?v=6.9.1"></script>
 </body>
 </html>
