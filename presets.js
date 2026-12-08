@@ -148,10 +148,10 @@
       title: '14. Melody between the ears',
       desc: 'Surf in both ears and a faint melody that exists only inside your head: it rises as you breathe in and falls as you breathe out. One earphone: only surf.',
       mechTitle: 'Dichotic (Huggins) pitch',
-      mechText: 'The surf is identical in both ears except for a narrow band whose phase is turned in one ear. Neither ear receives a tone, but the brain, comparing the ears, hears one at the centre of the band. Listen for it in the middle of the noise; most people hear it clearly after a minute.',
+      mechText: 'The surf is identical in both ears except for a narrow band whose phase is turned in one ear. Neither ear receives a tone, but the brain, comparing the ears, hears one at the centre of the band. A soft real tone plays the same notes for the first 45 seconds and fades away: keep following the notes when it is gone. In a classic experiment, untrained listeners recognised such hidden melodies 93 % of the time.',
       reverbMix: 0.25,
       breath: { inhaleSec: 5, holdIn: 0, exhaleSec: 6, holdOut: 0 },
-      huggins: { enabled: true, gain: 0.55, bed: 'surf', notes: 6 },
+      huggins: { enabled: true, gain: 0.55, bed: 'surf', notes: 4, guide: 'fade' },
       sub: { enabled: true, pattern: 'breath', gain: 0.18, freq: 27 }
     },
     drumJourney: {

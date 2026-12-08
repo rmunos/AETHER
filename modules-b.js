@@ -80,7 +80,7 @@
 
     update(key) {
       const now = this.ctx.currentTime;
-      this.bus.gain.setTargetAtTime(this.p.enabled ? this.p.gain * 0.65 : 0, now, 0.08);
+      this.bus.gain.setTargetAtTime(this.p.enabled ? this.p.gain * 0.65 * (SUB_TRIM[this.p.pattern] || 1) : 0, now, 0.08);
       if (key === 'freq' || key === 'enabled') this._retune(false);
     }
 
@@ -118,6 +118,7 @@
 
 // Level trim after the v6.5 reverb calibration: until v6.4 an over-loud hall/room reverb carried this module's loudness.
   const TEXTURE_TRIM = { surf: 7.8, cavern: 4.5, rain: 7.0, wind: 7.0 };
+  const SUB_TRIM = { breath: 1, heartbeat: 1, pulse: 1, steady: 1 };
   const RITUAL_TRIM = { whisper: 1.6, throat: 1.6, shamanic: 2.6, crackle: 2.2, tapping: 2.2 };
 
   class TextureModule {
@@ -615,16 +616,16 @@
 
     _drum(t, vel, v, grace) {
       const ctx = this.ctx;
-      const f0 = 74 * (1 + gauss() * (0.004 + 0.018 * v)); // the head is struck at a slightly different place each time
-      const edge = clamp(0.35 + gauss() * 0.12 * (0.25 + v), 0.1, 0.9); // centre (deep) .. edge (brighter)
+      const f0 = 88 * (1 + gauss() * (0.004 + 0.018 * v)); // the head is struck at a slightly different place each time
+      const edge = clamp(0.5 + gauss() * 0.12 * (0.25 + v), 0.2, 0.95); // centre (deep) .. edge (brighter)
       const out = ctx.createGain();
       out.connect(this.inputs[0]);
       const lp = ctx.createBiquadFilter();
       lp.type = 'lowpass';
       lp.Q.value = 0.5;
-      lp.frequency.value = 450 + 1100 * (0.4 + 0.6 * vel) * (0.6 + 0.4 * edge);
+      lp.frequency.value = 900 + 2200 * (0.4 + 0.6 * vel) * (0.6 + 0.4 * edge);
       lp.connect(out);
-      const amps = [1, 0.55 * edge, 0.4 * edge, 0.3 * edge, 0.22 * edge];
+      const amps = [1, 0.75 * edge, 0.6 * edge, 0.5 * edge, 0.4 * edge];
       MEMBRANE.forEach((m, i) => {
         const o = ctx.createOscillator();
         const g = ctx.createGain();
@@ -642,7 +643,9 @@
         o.connect(g); g.connect(lp);
         o.start(t); o.stop(t + tau * 7 + 0.02);
       });
-      this._noise(out, t, 0.014, 800 + 700 * edge, 0.9, 0.16 * vel * (0.5 + edge));
+      // skin: the body of the stroke around 300-700 Hz; slap: the attack, 1.5-3.5 kHz
+      this._noise(out, t, 0.06, 380 + 300 * edge, 1.1, 0.5 * vel);
+      this._noise(out, t, 0.02, 1500 + 2000 * edge, 0.8, 0.35 * vel * (0.6 + edge));
     }
 
     _rattle(t, vel, v, k) {
@@ -841,11 +844,27 @@
   // The same noise goes to both ears, except that the right ear's copy passes through a second-order all-pass filter:
   // its interaural phase turns by 2 pi across a narrow band (Huggins pitch; Cramer & Huggins 1958). Each ear alone
   // hears only the noise (identical magnitude spectra); both ears together hear a faint tone at the centre of the
-  // band. Moving the band plays a melody that exists only in the head. Notes: major pentatonic on the tonal centre
-  // between 300 and 900 Hz (the binaural system follows phase only below ~1.5 kHz); the transition width is about
-  // one critical band (Q = f / ERB(f)). The layer is dry (no reverb, no panning), so nothing mixes the ears.
+  // band. Moving the band plays a melody that exists only in the head. With white noise 0-4 kHz and notes of
+  // 520-1050 Hz, 49 untrained listeners recognised Huggins-pitch melodies 93 % of the time (Akeroyd, Moore & Moore
+  // 2001); the beds here keep the noise strong around the notes (400-1000 Hz, pentatonic on the tonal centre). The
+  // transition is about one critical band wide (Q = f / ERB(f)), like their 16 %. A guide tone (a real, soft tone on
+  // the same notes) starts the melody and fades out over 45 s, so the ear learns where to listen. The layer is dry
+  // (no reverb, no panning), so nothing mixes the ears.
   const HUG_RATIO = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3];
-  const HUG_TRIM = 1.6;
+  const HUG_TRIM = { surf: 1.6, white: 1.6, pink: 1.6 };
+  const GUIDE_FADE = 45; // seconds
+
+  function whiteBuffer(ctx, seconds) {
+    const len = Math.floor(ctx.sampleRate * seconds);
+    const F = Math.floor(ctx.sampleRate * 0.25);
+    const g = new Float32Array(len + F);
+    for (let i = 0; i < g.length; i++) g[i] = (Math.random() * 2 - 1) * 0.35;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = g[i];
+    for (let i = 0; i < F; i++) { const t = i / F; d[i] = g[i] * Math.sqrt(t) + g[len + i] * Math.sqrt(1 - t); }
+    return buf;
+  }
 
   class HiddenMelodyModule {
     constructor(engine) {
@@ -856,75 +875,125 @@
       this.bus = ctx.createGain();
       this.bus.gain.value = 0;
       this.bus.connect(engine.dryBus);
-      this.noise = ctx.createBufferSource();
-      this.noise.buffer = pinkBuffer(ctx, 8, 1);
-      this.noise.loop = true;
-      this.lp = ctx.createBiquadFilter();
-      this.lp.type = 'lowpass';
-      this.lp.Q.value = 0.5;
-      this.lp.frequency.value = 3500;
+      const filt = (type, f, q, g) => {
+        const b = ctx.createBiquadFilter();
+        b.type = type;
+        b.frequency.value = f;
+        b.Q.value = q;
+        if (g !== undefined) b.gain.value = g;
+        return b;
+      };
+      // beds: pink (surf, soft noise) and white (clearest), shaped, then the same signal to both ears
+      this.pinkSrc = ctx.createBufferSource();
+      this.pinkSrc.buffer = pinkBuffer(ctx, 8, 1);
+      this.pinkSrc.loop = true;
+      this.whiteSrc = ctx.createBufferSource();
+      this.whiteSrc.buffer = whiteBuffer(ctx, 8);
+      this.whiteSrc.loop = true;
+      this.pinkG = ctx.createGain();
+      this.whiteG = ctx.createGain();
+      this.pinkG.gain.value = 0;
+      this.whiteG.gain.value = 0;
+      this.pinkSrc.connect(this.pinkG);
+      this.whiteSrc.connect(this.whiteG);
+      this.pres = filt('peaking', 650, 0.7, 8); // presence around the notes
+      this.hp = filt('highpass', 100, 0.7);
+      this.lp = filt('lowpass', 3000, 0.5);
       this.bed = ctx.createGain();
-      this.bed.gain.value = 1;
-      this.ap = ctx.createBiquadFilter();
-      this.ap.type = 'allpass';
-      this.ap.frequency.value = 432;
-      this.ap.Q.value = 6;
-      const merger = ctx.createChannelMerger(2);
-      this.noise.connect(this.lp);
+      this.pinkG.connect(this.pres);
+      this.whiteG.connect(this.pres);
+      this.pres.connect(this.hp);
+      this.hp.connect(this.lp);
       this.lp.connect(this.bed);
+      this.ap = filt('allpass', 540, 6);
+      const merger = ctx.createChannelMerger(2);
       this.bed.connect(merger, 0, 0); // left: the noise
       this.bed.connect(this.ap); // right: the same noise through the all-pass
       this.ap.connect(merger, 0, 1);
       merger.connect(this.bus);
-      this.noise.start();
-      this.deg = 2;
+      // guide tone: a soft real tone on the hidden notes, the same in both ears
+      this.guide = ctx.createOscillator();
+      this.guide.frequency.value = 540;
+      this.guideG = ctx.createGain();
+      this.guideG.gain.value = 0;
+      this.guide.connect(this.guideG);
+      this.guideG.connect(this.bus);
+      this.pinkSrc.start();
+      this.whiteSrc.start();
+      this.guide.start();
+      this.deg = 3;
       this.lastKey = null;
+      this.guideT0 = null;
+      this.lastNow = null;
+      this.ageOn = 0;
       this._scale();
     }
 
     _scale() {
       const root = this.engine.params.root || 108;
       const out = [];
-      for (let o = -1; o <= 4; o++) HUG_RATIO.forEach((r) => { const f = root * Math.pow(2, o) * r; if (f >= 300 && f <= 900) out.push(f); });
+      for (let o = -1; o <= 4; o++) HUG_RATIO.forEach((r) => { const f = root * Math.pow(2, o) * r; if (f >= 400 && f <= 1000) out.push(f); });
       this.notes = out.sort((x, y) => x - y);
       this.deg = Math.min(this.deg, this.notes.length - 1);
+    }
+
+    _bed() {
+      return ['surf', 'white', 'pink'].includes(this.p.bed) ? this.p.bed : 'surf';
     }
 
     _setNote(f, now, tc) {
       const erb = 24.7 * (4.37 * f / 1000 + 1);
       this.ap.frequency.setTargetAtTime(f, now, tc);
       this.ap.Q.setTargetAtTime(clamp(f / erb, 3, 9), now, tc);
+      this.guide.frequency.setTargetAtTime(f, now, tc);
       const nm = global.AetherModules && global.AetherModules.noteName ? global.AetherModules.noteName(f) : '';
-      this.engine.telemetry.hiddenNote = { f, name: nm };
+      this.engine.telemetry.hiddenNote = { f, name: nm, guide: this.guideLevel || 0 };
     }
 
     update(key) {
       const now = this.ctx.currentTime;
-      const g = this.p.enabled ? this.p.gain * HUG_TRIM : 0;
+      const g = this.p.enabled ? this.p.gain * (HUG_TRIM[this._bed()] || 1.6) : 0;
       this.bus.gain.setTargetAtTime(g, now, key === 'enabled' ? 0.6 : 0.08);
       if (key === 'root' || key === 'init') { this._scale(); this.lastKey = null; }
+      if (key === 'enabled' || key === 'guide') this.ageOn = 0; // the guide fades again from the start
     }
 
     tick(now, elapsed, isBg, b) {
       const p = this.p;
-      if (!p.enabled) return;
+      const dt = this.lastNow === null ? 0 : clamp(now - this.lastNow, 0, 0.25);
+      this.lastNow = now;
+      if (!p.enabled) { this.ageOn = 0; return; }
+      this.ageOn += dt;
+      const bed = this._bed();
       const stage = b ? b.stage : 'inhale';
       const bp = b ? b.p : 0;
-      const surf = p.bed !== 'pink';
-      // bed: identical in both ears; the surf swells with the breath but never thins out below the melody's range
       const lung = b ? b.lung : 0.5;
-      this.lp.frequency.setTargetAtTime(surf ? 1600 + 1200 * lung : 3500, now, 0.2);
-      this.bed.gain.setTargetAtTime(surf ? 0.65 + 0.35 * lung : 0.8, now, 0.2);
+      const T = (prm, v, tc = 0.2) => prm.setTargetAtTime(v, now, tc);
+      T(this.pinkG.gain, bed === 'white' ? 0 : 1);
+      T(this.whiteG.gain, bed === 'white' ? 1 : 0);
+      T(this.pres.gain, bed === 'white' ? 0 : bed === 'surf' ? 8 : 5);
+      T(this.lp.frequency, bed === 'white' ? 4000 : bed === 'surf' ? 2400 + 900 * lung : 3200);
+      // surf: a gentle swell with the breath (about 2 dB), the same in both ears
+      T(this.bed.gain, bed === 'surf' ? 0.8 + 0.2 * lung : 0.9);
+      // guide tone, relative to the bed's noise in one critical band around the note (measured): 'fade' starts at
+      // +8 dB (clearly heard) and falls by 20 dB over GUIDE_FADE seconds, to -12 dB (below the masked threshold, so
+      // the final cut is inaudible); 'on' stays at 0 dB, about as strong as the hidden note, for comparison
+      const mode = ['fade', 'off', 'on'].includes(p.guide) ? p.guide : 'fade';
+      let gl = 0;
+      if (mode === 'on') gl = 0.4;
+      else if (mode === 'fade') gl = this.ageOn < GUIDE_FADE ? Math.pow(10, -this.ageOn / GUIDE_FADE) : 0;
+      this.guideLevel = gl;
+      T(this.guideG.gain, 0.168 * gl, 0.3);
       if (p.holdNote) { this._setNote(p.holdNote, now, 0.02); return; }
       // half the notes while breathing in (rising), half while breathing out (falling); holds keep the note
-      const half = Math.max(1, Math.round(clamp(p.notes || 6, 2, 12) / 2));
+      const half = Math.max(1, Math.round(clamp(p.notes || 4, 2, 12) / 2));
       if (stage !== 'inhale' && stage !== 'exhale') return;
       const key = `${b ? b.cycle : 0}:${stage}:${Math.min(half - 1, Math.floor(bp * half))}`;
       if (key === this.lastKey) return;
       this.lastKey = key;
       const up = stage === 'inhale';
       const r = Math.random();
-      const step = r < 0.7 ? (up ? 1 : -1) * (r < 0.25 ? 2 : 1) : up ? -1 : 1;
+      const step = r < 0.75 ? (up ? 1 : -1) * (r < 0.25 ? 2 : 1) : up ? -1 : 1;
       this.deg = clamp(this.deg + step, 0, this.notes.length - 1);
       this._setNote(this.notes[this.deg], now, 0.04);
     }

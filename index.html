@@ -10,7 +10,7 @@
   <title>AETHER // 3D sound for meditation and expanded states</title>
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
   <link rel="apple-touch-icon" href="icon-512.png" />
-  <link rel="stylesheet" href="styles.css?v=7.2.1" />
+  <link rel="stylesheet" href="styles.css?v=7.2.2" />
 </head>
 <body>
   <div class="app-shell">
@@ -142,7 +142,7 @@
                 <option value="follow">follow only</option>
               </select>
               <select id="followMic" class="select-input follow-select" hidden></select>
-              <div class="follow-meter"><div id="followLevel"></div></div>
+              <div class="follow-meter"><div id="followLevel"></div><span id="followThresh"></span></div>
               <div class="follow-status" id="followStatus">Breathe in through the nose and out softly through the mouth, so the microphone hears each exhale. Use the computer's microphone: a Bluetooth headset microphone switches the headphones to a low-quality mono mode.</div>
             </div>
             <div class="breath-patterns">
@@ -613,13 +613,14 @@
               <label class="toggle-switch"><input type="checkbox" id="hugginsEnabled" /><span class="slider"></span></label>
             </div>
           </div>
-          <p class="module-subtitle">The same surf goes to both ears, except for a narrow band whose phase is turned in one ear. Each ear alone hears only surf; with both earphones a faint melody appears inside your head, rising as you breathe in and falling as you breathe out. Listen for it in the middle of the noise; it gets easier after a minute.</p>
+          <p class="module-subtitle">The same surf goes to both ears, except for a narrow band whose phase is turned in one ear. Each ear alone hears only surf; with both earphones a faint melody appears inside your head, rising as you breathe in and falling as you breathe out. A soft real tone plays the same notes at first and fades away, so you learn where to listen: keep following the notes when it is gone. Needs headphones that keep the two channels intact (wired is safest; switch off any spatial or "immersive" mode).</p>
           <div class="control-list">
             <div class="control-row two-col">
               <div>
                 <div class="control-label"><span>Bed</span></div>
                 <select id="hugginsBed" class="select-input">
                   <option value="surf" selected>Surf</option>
+                  <option value="white">Wind (clearest)</option>
                   <option value="pink">Soft noise</option>
                 </select>
               </div>
@@ -630,9 +631,19 @@
             </div>
             <div class="control-row two-col">
               <div>
-                <div class="control-label"><span>Notes per breath</span><span class="mono-val" id="hugginsNotesVal">6</span></div>
-                <input type="range" id="hugginsNotes" min="2" max="12" step="2" value="6" />
+                <div class="control-label"><span>Guide tone</span></div>
+                <select id="hugginsGuide" class="select-input">
+                  <option value="fade" selected>Fades out in 45 s (learn to hear it)</option>
+                  <option value="off">Off (hidden only)</option>
+                  <option value="on">Always on (compare)</option>
+                </select>
               </div>
+              <div>
+                <div class="control-label"><span>Notes per breath</span><span class="mono-val" id="hugginsNotesVal">4</span></div>
+                <input type="range" id="hugginsNotes" min="2" max="12" step="2" value="4" />
+              </div>
+            </div>
+            <div class="control-row two-col">
               <div>
                 <div class="control-label"><span>Hidden note now</span><span class="mono-val" id="hugginsNow">—</span></div>
               </div>
@@ -656,18 +667,18 @@
 
   <audio id="bgAudioKeepAlive" src="silence.wav" loop playsinline preload="auto"></audio>
 
-  <script src="binaural-renderer.js?v=7.2.1"></script>
-  <script src="voice-synth.js?v=7.2.1"></script>
-  <script src="beat-texture.js?v=7.2.1"></script>
-  <script src="breath-follow.js?v=7.2.1"></script>
-  <script src="spatial-engine.js?v=7.2.1"></script>
-  <script src="modules-a.js?v=7.2.1"></script>
-  <script src="modules-b.js?v=7.2.1"></script>
-  <script src="audio-engine.js?v=7.2.1"></script>
-  <script src="presets.js?v=7.2.1"></script>
-  <script src="hrtf/index.js?v=7.2.1"></script>
-  <script src="calibration.js?v=7.2.1"></script>
-  <script src="visualizer.js?v=7.2.1"></script>
-  <script src="app.js?v=7.2.1"></script>
+  <script src="binaural-renderer.js?v=7.2.2"></script>
+  <script src="voice-synth.js?v=7.2.2"></script>
+  <script src="beat-texture.js?v=7.2.2"></script>
+  <script src="breath-follow.js?v=7.2.2"></script>
+  <script src="spatial-engine.js?v=7.2.2"></script>
+  <script src="modules-a.js?v=7.2.2"></script>
+  <script src="modules-b.js?v=7.2.2"></script>
+  <script src="audio-engine.js?v=7.2.2"></script>
+  <script src="presets.js?v=7.2.2"></script>
+  <script src="hrtf/index.js?v=7.2.2"></script>
+  <script src="calibration.js?v=7.2.2"></script>
+  <script src="visualizer.js?v=7.2.2"></script>
+  <script src="app.js?v=7.2.2"></script>
 </body>
 </html>

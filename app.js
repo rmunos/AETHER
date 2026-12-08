@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ['spatialTrajectory', 'spatial', 'trajectory'], ['spatialRebalMode', 'spatial', 'rebalMode'], ['spatialFlow', 'spatial', 'flow'],
     ['spatialPalette', 'spatial', 'palette'], ['spatialRenderer', 'spatial', 'renderer'], ['pacSound', 'pac', 'sound'],
     ['chaosPalette', 'chaos', 'palette'], ['chaosRhythm', 'chaos', 'rhythm'], ['chaosScale', 'chaos', 'scale'],
-    ['subPattern', 'sub', 'pattern'], ['ganzfeldTexture', 'ganzfeld', 'texture'], ['asmrPalette', 'asmr', 'palette'], ['tranceInstrument', 'trance', 'instrument'], ['tranceForm', 'trance', 'form'], ['hugginsBed', 'huggins', 'bed']
+    ['subPattern', 'sub', 'pattern'], ['ganzfeldTexture', 'ganzfeld', 'texture'], ['asmrPalette', 'asmr', 'palette'], ['tranceInstrument', 'trance', 'instrument'], ['tranceForm', 'trance', 'form'], ['hugginsBed', 'huggins', 'bed'], ['hugginsGuide', 'huggins', 'guide']
   ];
 
   function setParam(mod, key, v) {
@@ -783,14 +783,17 @@ document.addEventListener('DOMContentLoaded', () => {
     follow.an.getFloatFrequencyData(follow.buf);
     const binHz = engine.ctx.sampleRate / (2 * follow.buf.length);
     let e = 0;
-    for (let k = Math.floor(200 / binHz); k <= Math.ceil(2000 / binHz) && k < follow.buf.length; k++) e += Math.pow(10, follow.buf[k] / 10);
+    for (let k = Math.floor(300 / binHz); k <= Math.ceil(4000 / binHz) && k < follow.buf.length; k++) e += Math.pow(10, follow.buf[k] / 10);
     follow.sync.push(engine.ctx.currentTime, 10 * Math.log10(e + 1e-20));
   }
   function followUi() {
     if (!follow.on || !follow.sync) return;
     const st = follow.sync.status();
     $('followStatus').textContent = st.text;
-    $('followLevel').style.width = `${Math.round(Math.max(0, Math.min(1, follow.sync.follower.activity / 24)) * 100)}%`;
+    const fl = follow.sync.follower;
+    $('followLevel').style.width = `${Math.round(Math.max(0, Math.min(1, fl.activity / 24)) * 100)}%`;
+    $('followLevel').style.background = fl.active ? '#a78bfa' : '#fbbf24';
+    $('followThresh').style.left = `${Math.round(Math.min(1, fl.on / 24) * 100)}%`;
     const d = engine.breath.durations();
     const sig = `${d.inhale.toFixed(1)},${d.exhale.toFixed(1)}`;
     if (sig !== follow.sig) { follow.sig = sig; buildBreathShape(); }
@@ -821,7 +824,7 @@ document.addEventListener('DOMContentLoaded', () => {
     followUi();
     if (engine.isRunning) {
       const hn = engine.telemetry.hiddenNote;
-      $('hugginsNow').textContent = engine.params.huggins.enabled && hn ? `${hn.name} · ${Math.round(hn.f)} Hz` : '—';
+      $('hugginsNow').textContent = engine.params.huggins.enabled && hn ? `${hn.name} · ${Math.round(hn.f)} Hz${hn.guide > 0.01 ? ` · guide ${Math.round(20 * Math.log10(hn.guide))} dB` : ''}` : '—';
       if (engine.params.trance.enabled && engine.params.trance.form !== 'steady') $('tranceStatus').textContent = engine.telemetry.tranceStatus || '';
     }
     if (uiDirty && nowMs - lastUi > 250) { syncUI(); uiDirty = false; lastUi = nowMs; }

@@ -29,6 +29,9 @@
 // Level trim after the v6.5 reverb calibration: until v6.4 an over-loud hall/room reverb carried this module's loudness.
   const CHAOS_TRIM = 7.2;
   const SHEPARD_TRIM = 5.0;
+  // equal loudness at equal slider level (measured with ISO 532-1 loudness; see tests/loudness.py)
+  const ARCH_TRIM = { metallic: 1, liquid: 1, plucked: 1, subglitch: 1, breath: 1 };
+  const PAC_OUT = { monroe: 1, gamelan: 1, waves: 1, breath: 1, hum: 1, air: 1, tones: 1 };
 
   class ChaosModule {
     constructor(engine) {
@@ -216,7 +219,10 @@
       let f = root * Math.pow(2, n / 12);
       const dest = this._dest(x, y);
       const env = ctx.createGain();
-      env.connect(dest);
+      const trim = ctx.createGain();
+      trim.gain.value = ARCH_TRIM[arch] || 1;
+      trim.connect(dest);
+      env.connect(trim);
       const morph = p.morph;
       let end = now + 1;
       if (arch === 'metallic') {
@@ -263,7 +269,7 @@
         ce.gain.setValueAtTime(0.0001, now);
         ce.gain.linearRampToValueAtTime(0.05, now + 0.008);
         ce.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
-        sub.connect(env); tone.connect(ce); ce.connect(dest);
+        sub.connect(env); tone.connect(ce); ce.connect(trim);
         sub.start(now); tone.start(now); end = now + dec + 0.05; sub.stop(end); tone.stop(now + 0.2);
       } else if (arch === 'breath') {
         const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), fm = ctx.createBiquadFilter();
@@ -598,7 +604,7 @@
     update(key) {
       const now = this.ctx.currentTime;
       const on = this.p.enabled;
-      this.binBus.gain.setTargetAtTime(on ? this.p.gain : 0, now, 0.08);
+      this.binBus.gain.setTargetAtTime(on ? this.p.gain * (PAC_OUT[this._sound()] || 1) : 0, now, 0.08);
       if (['baseFreq', 'theta', 'harmonics', 'enabled', 'root', 'init'].includes(key)) this._retune(false);
     }
 
