@@ -322,8 +322,15 @@
   // Rich sounds can carry the beat too (Monroe's recordings mixed the beats with pink noise and surf): ocean waves,
   // soft pink noise, breathing or humming are mixed in mono and sent through the frequency shifter
   // (beat-texture.js): left ear -b/2, right ear +b/2, so every component of the sound beats at b between the ears.
-  const PAC_SOUNDS = ['tones', 'waves', 'air', 'breath', 'hum', 'monroe'];
-  const PAC_TRIM = { waves: 3.6, air: 1.8, breath: 3.3, hum: 5.8 }; // loudness about 1 dB below the tones (measured, K-weighted)
+  const PAC_SOUNDS = ['tones', 'waves', 'air', 'breath', 'hum', 'monroe', 'gamelan'];
+  const PAC_TRIM = { waves: 3.6, air: 1.8, breath: 3.3, hum: 5.8, gamelan: 0.6 }; // loudness about 1 dB below the tones (measured, K-weighted)
+  // Gamelan between the ears: in Balinese gamelan, paired metallophones are tuned a few hertz apart so that every
+  // note shimmers (ombak). Here the gamelan is played once, in mono, through the frequency shifter: the left ear gets
+  // the lower partner, the right ear the higher one, so the shimmer is a binaural beat at the chosen rate and each ear
+  // alone hears clean notes. Notes: major pentatonic on the tonal centre (just ratios), a slow core melody (pokok, 8
+  // notes per breath), interlocking figuration (kotekan, 4 notes per pokok note), a gong at the start of each exhale.
+  const GAM_RATIO = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3];
+  const GAM_N = 32; // figuration notes per breath
 
   /** mono pink noise (Kellet filter) that loops without a seam */
   function pinkMono(ctx, seconds) {
@@ -434,8 +441,116 @@
       this.hG.connect(this.richIn);
       this.humOn = false;
       this.humOffT = 0;
+      // gamelan (one-shot bars and gongs, mono, through the shifter)
+      this.gamG = amp(0);
+      this.gamG.connect(this.richIn);
+      this.gamBus = amp(1);
+      this.gamBus.connect(this.gamG);
+      this.gLast = null;
+      this.gCycle = null;
+      this.gDeg = 2;
+      this.pokok = [0, 0, 0, 0, 0, 0, 0, 0];
       this.noise.start();
       this._retune(true);
+    }
+
+    _gNote(d, oct) {
+      const root = this.engine.params.root || 108;
+      return root * Math.pow(2, oct + Math.floor(d / 5)) * GAM_RATIO[((d % 5) + 5) % 5];
+    }
+
+    /** metallophone bar: partials 1, ~4 and ~10 (tuned bar, soft mallet), no beating inside one ear */
+    _gBar(t, f, vel, tau, bright) {
+      const ctx = this.ctx;
+      const out = ctx.createGain();
+      out.gain.value = vel;
+      out.connect(this.gamBus);
+      [[1, 1, tau], [3.98, 0.16 * bright, tau * 0.25], [9.9, 0.04 * bright, tau * 0.08]].forEach(([m, a, tt]) => {
+        const fm = f * m;
+        if (fm > 7000 || a <= 0) return;
+        const o = ctx.createOscillator();
+        o.frequency.value = fm;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(a, t + 0.003);
+        g.gain.setTargetAtTime(0, t + 0.003, tt);
+        o.connect(g); g.connect(out);
+        o.start(t); o.stop(t + 0.003 + tt * 7);
+      });
+      const src = ctx.createBufferSource();
+      src.buffer = this.noise.buffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass'; bp.frequency.value = 2200; bp.Q.value = 0.8;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.06 * bright, t);
+      ng.gain.setTargetAtTime(0, t + 0.002, 0.004);
+      src.connect(bp); bp.connect(ng); ng.connect(out);
+      src.start(t, Math.random() * 8, 0.05);
+    }
+
+    _gGong(t, f, vel) {
+      const ctx = this.ctx;
+      const out = ctx.createGain();
+      out.gain.value = vel;
+      out.connect(this.gamBus);
+      [[1, 1, 7], [2, 0.35, 3.5], [3, 0.12, 1.8], [4.2, 0.05, 0.8]].forEach(([m, a, tt], i) => {
+        const o = ctx.createOscillator();
+        if (i === 0) {
+          o.frequency.setValueAtTime(f * 1.012, t);
+          o.frequency.exponentialRampToValueAtTime(f, t + 0.25);
+        } else o.frequency.value = f * m;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(a, t + 0.02);
+        g.gain.setTargetAtTime(0, t + 0.02, tt);
+        o.connect(g); g.connect(out);
+        o.start(t); o.stop(t + 0.02 + tt * 7);
+      });
+    }
+
+    /** a new core melody for one breath: a random walk on the scale, the gong tone (root or octave) at the exhale */
+    _gPokok(gongIdx) {
+      const P = [];
+      let d = this.gDeg;
+      for (let i = 0; i < 8; i++) {
+        const st = [-2, -1, -1, 1, 1, 2][Math.floor(Math.random() * 6)];
+        d = clamp(d + st, 0, 7);
+        P.push(d);
+      }
+      P[gongIdx] = Math.abs(P[gongIdx] - 5) < Math.abs(P[gongIdx]) ? 5 : 0;
+      this.gDeg = P[7];
+      this.pokok = P;
+    }
+
+    _gamelanTick(now) {
+      const br = this.engine.breath;
+      if (!br) return;
+      const d = br.durations();
+      const cyc = d.cycle;
+      const ph = br.phaseAt(now);
+      const jNow = Math.floor(ph * GAM_N);
+      const jEnd = Math.floor((ph + 0.15 / cyc) * GAM_N);
+      if (this.gLast === null || this.gLast < jNow - 2 || this.gLast > jEnd + GAM_N) this.gLast = jNow;
+      const gongPos = Math.round(((d.inhale + d.holdIn) / cyc) * GAM_N) % GAM_N;
+      const noteDur = cyc / GAM_N;
+      for (let j = this.gLast + 1; j <= jEnd; j++) {
+        const t = Math.max(now + 0.005, now + (j / GAM_N - ph) * cyc);
+        const pos = ((j % GAM_N) + GAM_N) % GAM_N;
+        const cycle = Math.floor(j / GAM_N);
+        if (this.gCycle !== cycle) { this.gCycle = cycle; this._gPokok(Math.floor(gongPos / 4)); }
+        const pi = Math.floor(pos / 4), s = pos % 4;
+        const p = this.pokok[pi], q = this.pokok[(pi + 1) % 8];
+        const jit = 0.002 * (Math.random() - 0.5);
+        if (pos === gongPos) this._gGong(t, this._gNote(0, 0), 0.9);
+        if (pos === 0) this._gGong(t, this._gNote(0, 1), 0.3);
+        if (s === 0) this._gBar(t + jit, this._gNote(p, 1), 0.75, 2.2, 0.6);
+        // interlocking figuration (norot): the pokok note and its upper neighbour, sometimes anticipating the next
+        const fig = this.figAnt && s >= 2 ? q : s % 2 === 0 ? p + 1 : p;
+        if (s === 0) this.figAnt = q !== p && Math.random() < 0.4;
+        const vel = (s === 0 ? 0.62 : 0.48) * (1 + 0.08 * (Math.random() - 0.5));
+        this._gBar(t + jit, this._gNote(fig, 2), vel, Math.min(0.9, 3 * noteDur), 0.8);
+      }
+      this.gLast = Math.max(this.gLast, jEnd);
     }
 
     _sound() {
@@ -505,6 +620,9 @@
       if (this.shifter) T(this.shifter.beat, clamp(p.theta || 6, 0.5, 30), 0.05);
       // pure tones; breath swell: the same slow level change in both ears, at the breath rate (far below the beat)
       const toneLvl = snd === 'tones' ? 1 : layered ? 0.5 : 0;
+      T(this.gamG.gain, (snd === 'gamelan' ? 1 : 0) * PAC_TRIM.gamelan, 0.1);
+      if (snd === 'gamelan') this._gamelanTick(now);
+      else this.gLast = null;
       const swell = (1 - bd * 0.25 + bd * 0.25 * lung) * toneLvl;
       this.swell[0].gain.setTargetAtTime(swell, now, tc);
       this.swell[1].gain.setTargetAtTime(swell, now, tc);

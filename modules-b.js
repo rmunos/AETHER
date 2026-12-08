@@ -706,7 +706,7 @@
         const n = k >> 1;
         let idx = pat[n % pat.length];
         if (v > 0 && Math.random() < 0.08 * v) idx = Math.floor(Math.random() * BOWL_NOTES.length);
-        const vel = clamp((g4 === 0 ? 1 : 0.82) * (extra ? 0.5 : 1) * (1 + gauss() * (0.02 + 0.08 * v)), 0.3, 1.05);
+        const vel = clamp((g4 === 0 ? 1 : 0.82) * (extra ? 0.5 : 1) * (1 + gauss() * (0.02 + 0.08 * v)) * (this.velK || 1), 0.2, 1.1);
         this._bowl(this.inputs[n % 2], t, this._root() * BOWL_NOTES[idx], vel, v);
         return;
       }
@@ -715,31 +715,117 @@
       if (ph && ph.type === 'accent3') vel = g4 === 2 ? 0.95 : g4 === 0 ? 0.84 : 0.78;
       if (ph && ph.type === 'accent13') vel = g4 === 0 || g4 === 2 ? 0.95 : 0.76;
       if (ph && ph.type === 'ghost' && ph.at === k) vel = 0.35;
-      vel = clamp(vel * (1 + gauss() * (0.02 + 0.09 * v)), 0.25, 1.05);
+      vel = clamp(vel * (1 + gauss() * (0.02 + 0.09 * v)) * (this.velK || 1), 0.2, 1.1);
       this._drum(t, vel, v, false);
       if (ph && ph.type === 'flam' && ph.at === k) this._drum(t - 0.026, 0.45 * vel, v, true);
       if (ph && ph.type === 'double' && ph.at === k) this._drum(t + period / 2, 0.5 * vel, v, true);
       if (inst === 'drumRattle') this._rattle(t + 0.012 + Math.abs(gauss()) * (0.004 + 0.012 * v), vel, v, k);
     }
 
+    /** a stroke of the endless form (Risset rhythm): short sounds so fast layers stay clear */
+    _rStroke(inst, t, vel, v, k) {
+      if (inst === 'bowls') {
+        if (vel > 0.25) this._bowl(this.inputs[k % 2], t, this._root() * BOWL_NOTES[k % BOWL_NOTES.length], 0.7 * vel, v);
+        return;
+      }
+      this._drum(t, clamp(vel, 0.05, 1.05), 0.5 * v, false);
+      if (inst === 'drumRattle') this._rattle(t + 0.012, vel, v, k);
+    }
+
+    /**
+     * Endless acceleration (Risset rhythm): four copies of the pulse at tempos an octave apart all accelerate together
+     * (one octave of tempo per 40 s); each fades in when slow and out when fast (sin^2 over log-tempo), so the pulse
+     * seems to speed up forever. All layers share one master phase scaled by powers of two, so their beats coincide.
+     */
+    _risset(now, v, inst) {
+      const NL = 4;
+      const center = clamp(this.p.tempo || 4, 1, 6);
+      const Tmin = center / 4;
+      const r = 1 / 40;
+      const end = now + 0.15;
+      if (this.rT === undefined || this.rT < now - 0.25) { this.rT = now + 0.1; this.rP = 0; this.rU = 0.5; }
+      const step = 0.004;
+      const q = 1 << (NL - 1);
+      let guard = 0;
+      while (this.rT < end && guard++ < 400) {
+        const fr = this.rU - Math.floor(this.rU);
+        const Rt = Tmin * Math.pow(2, fr);
+        const P0 = this.rP, P1 = P0 + Rt * step;
+        for (let k = Math.floor(P0 * q) + 1; k <= Math.floor(P1 * q); k++) {
+          let vel = 0;
+          for (let n = 0; n < NL; n++) if (k % (1 << (NL - 1 - n)) === 0) vel += Math.pow(Math.sin((Math.PI * (n + fr)) / NL), 2);
+          vel *= 0.5;
+          if (vel < 0.03) continue;
+          const t = this.rT + ((k / q - P0) / (P1 - P0)) * step + 0.0015 * gauss() * (0.3 + v);
+          this._rStroke(inst, Math.max(now + 0.005, t), vel, v, k);
+          this.log.push(t);
+          if (this.log.length > 400) this.log.shift();
+        }
+        this.rP = P1;
+        const u0 = this.rU;
+        this.rU += r * step;
+        this.rT += step;
+        if (Math.floor(this.rU) > Math.floor(u0)) this.rP /= 2; // every layer moves up one place
+      }
+      this.engine.telemetry.tranceStatus = 'endless acceleration';
+    }
+
     tick(now, elapsed) {
       const p = this.p;
-      if (!p.enabled) return;
+      if (!p.enabled) { this.formT = null; return; }
+      const form = ['steady', 'journey', 'endless'].includes(p.form) ? p.form : 'steady';
+      if (form !== this.formName) { this.formName = form; this.formT = null; this.next = 0; this.rT = undefined; }
+      const dt = this.lastNow === undefined ? 0 : clamp(now - this.lastNow, 0, 0.25);
+      this.lastNow = now;
+      this.formT = this.formT === null ? 0 : this.formT + dt;
       const v = clamp(p.variation !== undefined ? p.variation : 0.35, 0, 1);
       const inst = p.instrument || 'drumRattle';
       this._place(now + 0.1, elapsed, inst);
+      if (form === 'endless') { this._risset(now, v, inst); return; }
       if (this.next === 0 || this.next < now - 0.25) {
         this.next = now + 0.25;
         this.beat = 0;
         this.jit = 0;
       }
+      // accelerating journey: from 40 % of the tempo to the full tempo over the journey, a final stroke, silence
+      const A = clamp(p.journeyMin || 8, 2, 30) * 60;
+      const S = 12;
       let guard = 0;
       while (this.next < now + 0.15 && guard++ < 16) {
-        const period = 1 / this._tempo(elapsed, v);
+        let period = 1 / this._tempo(elapsed, v);
+        let velK = 1, jitK = 1, xr = 0;
+        if (form === 'journey') {
+          const ft = this.formT + (this.next - now);
+          const total = A + S;
+          const c = ft - total * Math.floor(ft / total);
+          const cyc = Math.floor(ft / total);
+          if (c >= A) {
+            if (this.endCycle !== cyc) {
+              this.endCycle = cyc;
+              const tEnd = Math.max(now + 0.005, this.next - (c - A));
+              if (inst === 'bowls') [0, 1, 2].forEach((n) => this._bowl(this.inputs[n % 2], tEnd + 0.02 * n, this._root() * BOWL_NOTES[n], 1.0, v));
+              else { this._drum(tEnd, 1.15, 0, false); this._drum(tEnd + 0.012, 0.9, 0, true); }
+            }
+            this.next += total - c; // silence until the next journey
+            this.beat = 0;
+            this.engine.telemetry.tranceStatus = 'silence';
+            continue;
+          }
+          const peak = clamp(p.tempo || 4, 1, 6);
+          const start = peak / 2.5;
+          xr = Math.min(1, c / (0.85 * A));
+          period = 1 / (start * Math.pow(peak / start, Math.pow(xr, 1.6)));
+          velK = (0.7 + 0.35 * xr) * Math.min(1, 0.3 + (0.7 * c) / 6);
+          jitK = 1 - 0.6 * xr;
+          const mm = (x) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+          this.engine.telemetry.tranceStatus = `${xr < 1 ? 'accelerating' : 'peak'} ${mm(c)} / ${mm(A)} · ${(1 / period).toFixed(1)} beats/s`;
+        } else this.engine.telemetry.tranceStatus = '';
         // correlated micro-timing (AR(1)), standard deviation 2 ms (v = 0.0) .. 12 ms (v = 1)
-        this.jit = v > 0 ? 0.75 * this.jit + 0.66 * gauss() * (0.002 + 0.01 * v) : 0;
+        this.jit = v > 0 ? 0.75 * this.jit + 0.66 * gauss() * (0.002 + 0.01 * v) * jitK : 0;
         const t = Math.max(now + 0.005, this.next + this.jit);
-        this._stroke(inst, t, this.beat, v, period);
+        this.velK = velK;
+        this._stroke(inst, t, this.beat, v * jitK, period);
+        if (form === 'journey' && inst === 'drumRattle' && xr > 0.55) this._rattle(t + period / 2, 0.5 * velK, v, this.beat + 1);
         this.log.push(t);
         if (this.log.length > 400) this.log.shift();
         this.next += period;
@@ -748,5 +834,101 @@
     }
   }
 
-  global.AetherModules = Object.assign(global.AetherModules || {}, { SomaticModule, TextureModule, RitualModule, TranceModule, vowel });
+
+  // ==========================================================================================
+  // 09 — Melody between the ears (dichotic pitch)
+  // ==========================================================================================
+  // The same noise goes to both ears, except that the right ear's copy passes through a second-order all-pass filter:
+  // its interaural phase turns by 2 pi across a narrow band (Huggins pitch; Cramer & Huggins 1958). Each ear alone
+  // hears only the noise (identical magnitude spectra); both ears together hear a faint tone at the centre of the
+  // band. Moving the band plays a melody that exists only in the head. Notes: major pentatonic on the tonal centre
+  // between 300 and 900 Hz (the binaural system follows phase only below ~1.5 kHz); the transition width is about
+  // one critical band (Q = f / ERB(f)). The layer is dry (no reverb, no panning), so nothing mixes the ears.
+  const HUG_RATIO = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3];
+  const HUG_TRIM = 1.6;
+
+  class HiddenMelodyModule {
+    constructor(engine) {
+      this.engine = engine;
+      this.ctx = engine.ctx;
+      this.p = engine.params.huggins;
+      const ctx = this.ctx;
+      this.bus = ctx.createGain();
+      this.bus.gain.value = 0;
+      this.bus.connect(engine.dryBus);
+      this.noise = ctx.createBufferSource();
+      this.noise.buffer = pinkBuffer(ctx, 8, 1);
+      this.noise.loop = true;
+      this.lp = ctx.createBiquadFilter();
+      this.lp.type = 'lowpass';
+      this.lp.Q.value = 0.5;
+      this.lp.frequency.value = 3500;
+      this.bed = ctx.createGain();
+      this.bed.gain.value = 1;
+      this.ap = ctx.createBiquadFilter();
+      this.ap.type = 'allpass';
+      this.ap.frequency.value = 432;
+      this.ap.Q.value = 6;
+      const merger = ctx.createChannelMerger(2);
+      this.noise.connect(this.lp);
+      this.lp.connect(this.bed);
+      this.bed.connect(merger, 0, 0); // left: the noise
+      this.bed.connect(this.ap); // right: the same noise through the all-pass
+      this.ap.connect(merger, 0, 1);
+      merger.connect(this.bus);
+      this.noise.start();
+      this.deg = 2;
+      this.lastKey = null;
+      this._scale();
+    }
+
+    _scale() {
+      const root = this.engine.params.root || 108;
+      const out = [];
+      for (let o = -1; o <= 4; o++) HUG_RATIO.forEach((r) => { const f = root * Math.pow(2, o) * r; if (f >= 300 && f <= 900) out.push(f); });
+      this.notes = out.sort((x, y) => x - y);
+      this.deg = Math.min(this.deg, this.notes.length - 1);
+    }
+
+    _setNote(f, now, tc) {
+      const erb = 24.7 * (4.37 * f / 1000 + 1);
+      this.ap.frequency.setTargetAtTime(f, now, tc);
+      this.ap.Q.setTargetAtTime(clamp(f / erb, 3, 9), now, tc);
+      const nm = global.AetherModules && global.AetherModules.noteName ? global.AetherModules.noteName(f) : '';
+      this.engine.telemetry.hiddenNote = { f, name: nm };
+    }
+
+    update(key) {
+      const now = this.ctx.currentTime;
+      const g = this.p.enabled ? this.p.gain * HUG_TRIM : 0;
+      this.bus.gain.setTargetAtTime(g, now, key === 'enabled' ? 0.6 : 0.08);
+      if (key === 'root' || key === 'init') { this._scale(); this.lastKey = null; }
+    }
+
+    tick(now, elapsed, isBg, b) {
+      const p = this.p;
+      if (!p.enabled) return;
+      const stage = b ? b.stage : 'inhale';
+      const bp = b ? b.p : 0;
+      const surf = p.bed !== 'pink';
+      // bed: identical in both ears; the surf swells with the breath but never thins out below the melody's range
+      const lung = b ? b.lung : 0.5;
+      this.lp.frequency.setTargetAtTime(surf ? 1600 + 1200 * lung : 3500, now, 0.2);
+      this.bed.gain.setTargetAtTime(surf ? 0.65 + 0.35 * lung : 0.8, now, 0.2);
+      if (p.holdNote) { this._setNote(p.holdNote, now, 0.02); return; }
+      // half the notes while breathing in (rising), half while breathing out (falling); holds keep the note
+      const half = Math.max(1, Math.round(clamp(p.notes || 6, 2, 12) / 2));
+      if (stage !== 'inhale' && stage !== 'exhale') return;
+      const key = `${b ? b.cycle : 0}:${stage}:${Math.min(half - 1, Math.floor(bp * half))}`;
+      if (key === this.lastKey) return;
+      this.lastKey = key;
+      const up = stage === 'inhale';
+      const r = Math.random();
+      const step = r < 0.7 ? (up ? 1 : -1) * (r < 0.25 ? 2 : 1) : up ? -1 : 1;
+      this.deg = clamp(this.deg + step, 0, this.notes.length - 1);
+      this._setNote(this.notes[this.deg], now, 0.04);
+    }
+  }
+
+  global.AetherModules = Object.assign(global.AetherModules || {}, { SomaticModule, TextureModule, RitualModule, TranceModule, HiddenMelodyModule, vowel });
 })(typeof window !== 'undefined' ? window : globalThis);

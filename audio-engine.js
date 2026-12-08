@@ -43,7 +43,8 @@ class ConsciousnessAudioEngine {
       sub: { enabled: false, gain: 0.45, freq: 27, pattern: 'breath', pulse: 1.0 },
       ganzfeld: { enabled: false, gain: 0.35, texture: 'surf', color: 0.55, sweep: 0.5 },
       asmr: { enabled: false, gain: 0.5, palette: 'whisper', proximity: 0.3, rate: 3.0, resonance: 0.6 },
-      trance: { enabled: false, gain: 0.5, instrument: 'drumRattle', tempo: 4.0, variation: 0.35 }
+      trance: { enabled: false, gain: 0.5, instrument: 'drumRattle', tempo: 4.0, variation: 0.35, form: 'steady', journeyMin: 8 },
+      huggins: { enabled: false, gain: 0.5, bed: 'surf', notes: 6 }
     };
     this.telemetry = {
       breathPhase: 0, breathValue: 0, breathStage: 'inhale', breathP: 0, breathCycle: 0,
@@ -53,7 +54,7 @@ class ConsciousnessAudioEngine {
   }
 
   static get MODULES() {
-    return ['spatial', 'chaos', 'pac', 'fractal', 'sub', 'ganzfeld', 'asmr', 'trance'];
+    return ['spatial', 'chaos', 'pac', 'fractal', 'sub', 'ganzfeld', 'asmr', 'trance', 'huggins'];
   }
 
   async init(ctxOverride) {
@@ -197,6 +198,7 @@ class ConsciousnessAudioEngine {
     this.nodes.ganzfeld = new M.TextureModule(this);
     this.nodes.asmr = new M.RitualModule(this);
     this.nodes.trance = new M.TranceModule(this);
+    this.nodes.huggins = new M.HiddenMelodyModule(this);
     for (const key of ConsciousnessAudioEngine.MODULES) this.nodes[key].update('init');
   }
 

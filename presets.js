@@ -134,8 +134,37 @@
       ganzfeld: { enabled: true, texture: 'surf', gain: 0.25, color: 0.65, sweep: 0.5 },
       sub: { enabled: true, pattern: 'breath', gain: 0.2, freq: 27 }
     },
+    gamelanBinaural: {
+      title: '13. Gamelan between the ears',
+      desc: 'A gamelan whose shimmer is a 5 Hz binaural beat: paired metallophones and a gong, a slow melody and fast interlocking figures, one cycle per breath. One earphone: clean notes; both: the shimmer.',
+      mechTitle: 'Ombak, the shimmer of Balinese gamelan, made binaural',
+      mechText: 'Balinese metallophones are made in pairs tuned a few hertz apart, so every note shimmers (ombak). Here each partner sounds in one ear: the shimmer arises only in your head, at 5 Hz. The gong sounds as you start to breathe out; the melody stays on the notes of the tonal centre.',
+      reverbMix: 0.35,
+      breath: { inhaleSec: 5, holdIn: 0, exhaleSec: 6, holdOut: 0 },
+      pac: { enabled: true, gain: 0.55, harmonics: 0.8, theta: 5.0, breath: 0.5, baseFreq: 216, sound: 'gamelan' },
+      sub: { enabled: true, pattern: 'breath', gain: 0.2, freq: 27 }
+    },
+    hiddenMelody: {
+      title: '14. Melody between the ears',
+      desc: 'Surf in both ears and a faint melody that exists only inside your head: it rises as you breathe in and falls as you breathe out. One earphone: only surf.',
+      mechTitle: 'Dichotic (Huggins) pitch',
+      mechText: 'The surf is identical in both ears except for a narrow band whose phase is turned in one ear. Neither ear receives a tone, but the brain, comparing the ears, hears one at the centre of the band. Listen for it in the middle of the noise; most people hear it clearly after a minute.',
+      reverbMix: 0.25,
+      breath: { inhaleSec: 5, holdIn: 0, exhaleSec: 6, holdOut: 0 },
+      huggins: { enabled: true, gain: 0.55, bed: 'surf', notes: 6 },
+      sub: { enabled: true, pattern: 'breath', gain: 0.18, freq: 27 }
+    },
+    drumJourney: {
+      title: '15. Accelerating drum journey',
+      desc: 'Frame drum and rattle that start slowly and accelerate over 8 minutes to a fast, intense pulse, stop on a last stroke, and leave a silence. Then it starts again.',
+      mechTitle: 'Acceleration, then silence',
+      mechText: 'Many trance practices (Sufi dhikr, Balinese kecak, shamanic drumming) build the rhythm up over many minutes and then stop suddenly; the silence that follows is often the strongest moment. Let the drum carry you; when it stops, stay with the silence.',
+      reverbMix: 0.35,
+      trance: { enabled: true, instrument: 'drumRattle', gain: 0.6, tempo: 6, variation: 0.3, form: 'journey', journeyMin: 8 },
+      sub: { enabled: true, pattern: 'breath', gain: 0.2, freq: 27 }
+    },
     closeUp: {
-      title: '13. Close-up whisper & droplets',
+      title: '16. Close-up whisper & droplets',
       desc: 'A whisper circling close to your head, droplets orbiting at arm\u2019s length.',
       mechTitle: 'Near-field binaural cues',
       mechText: 'Sources close to one ear produce a large level difference between the ears even at low frequencies, which is heard as intimate and very close; many people feel tingles along the scalp.',
@@ -144,7 +173,7 @@
       asmr: { enabled: true, palette: 'whisper', gain: 0.55, proximity: 0.1, rate: 3, resonance: 0.6 }
     },
     locTest: {
-      title: '14. Localisation check',
+      title: '17. Localisation check',
       desc: 'Noise bursts at fixed named points (front, right, behind, left, above, below...). Use it to check what you hear.',
       mechTitle: 'Check what you hear',
       mechText: 'The canvas shows where each burst is rendered. Left/right is easy for everyone; front/back and up/down depend on how well generic ear cues fit your own ears. The app exaggerates these cues (muffled behind and below, stronger left/right).',

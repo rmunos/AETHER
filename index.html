@@ -10,7 +10,7 @@
   <title>AETHER // 3D sound for meditation and expanded states</title>
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
   <link rel="apple-touch-icon" href="icon-512.png" />
-  <link rel="stylesheet" href="styles.css?v=7.0" />
+  <link rel="stylesheet" href="styles.css?v=7.1" />
 </head>
 <body>
   <div class="app-shell">
@@ -333,6 +333,7 @@
               <div class="control-label"><span>Sound</span></div>
               <select id="pacSound" class="select-input">
                 <option value="monroe" selected>Waves, pink noise and tones (Monroe style)</option>
+                <option value="gamelan">Gamelan shimmer</option>
                 <option value="waves">Ocean waves</option>
                 <option value="breath">Breathing</option>
                 <option value="hum">Humming voices</option>
@@ -564,12 +565,66 @@
             </div>
             <div class="control-row two-col">
               <div>
+                <div class="control-label"><span>Form</span></div>
+                <select id="tranceForm" class="select-input">
+                  <option value="steady" selected>Steady pulse</option>
+                  <option value="journey">Accelerating journey (then silence)</option>
+                  <option value="endless">Endless acceleration (illusion)</option>
+                </select>
+              </div>
+              <div class="trance-journey">
+                <div class="control-label"><span>Journey length</span><span class="mono-val" id="tranceJourneyVal">8 min</span></div>
+                <input type="range" id="tranceJourney" min="2" max="20" step="1" value="8" />
+              </div>
+            </div>
+            <div class="control-row"><span class="mono-val" id="tranceStatus"></span></div>
+            <div class="control-row two-col">
+              <div>
                 <div class="control-label"><span>Tempo</span><span class="mono-val" id="tranceTempoVal">4.0 beats/s</span></div>
                 <input type="range" id="tranceTempo" min="1" max="6" step="0.1" value="4" />
               </div>
               <div>
                 <div class="control-label"><span>Variation</span><span class="mono-val" id="tranceVariationVal">35%</span></div>
                 <input type="range" id="tranceVariation" min="0" max="1" step="0.01" value="0.35" />
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- MODULE 09 -->
+        <article class="module-card" data-module="huggins">
+          <div class="module-header">
+            <div>
+              <span class="module-tag tag-fuchsia">09 // MELODY BETWEEN THE EARS</span>
+              <h3>Hidden melody</h3>
+            </div>
+            <div class="header-actions">
+              <button type="button" class="btn-solo" data-solo="huggins">SOLO</button>
+              <label class="toggle-switch"><input type="checkbox" id="hugginsEnabled" /><span class="slider"></span></label>
+            </div>
+          </div>
+          <p class="module-subtitle">The same surf goes to both ears, except for a narrow band whose phase is turned in one ear. Each ear alone hears only surf; with both earphones a faint melody appears inside your head, rising as you breathe in and falling as you breathe out. Listen for it in the middle of the noise; it gets easier after a minute.</p>
+          <div class="control-list">
+            <div class="control-row two-col">
+              <div>
+                <div class="control-label"><span>Bed</span></div>
+                <select id="hugginsBed" class="select-input">
+                  <option value="surf" selected>Surf</option>
+                  <option value="pink">Soft noise</option>
+                </select>
+              </div>
+              <div>
+                <div class="control-label"><span>Level</span><span class="mono-val" id="hugginsGainVal">50%</span></div>
+                <input type="range" id="hugginsGain" min="0" max="1" step="0.01" value="0.5" />
+              </div>
+            </div>
+            <div class="control-row two-col">
+              <div>
+                <div class="control-label"><span>Notes per breath</span><span class="mono-val" id="hugginsNotesVal">6</span></div>
+                <input type="range" id="hugginsNotes" min="2" max="12" step="2" value="6" />
+              </div>
+              <div>
+                <div class="control-label"><span>Hidden note now</span><span class="mono-val" id="hugginsNow">—</span></div>
               </div>
             </div>
           </div>
@@ -591,17 +646,17 @@
 
   <audio id="bgAudioKeepAlive" src="silence.wav" loop playsinline preload="auto"></audio>
 
-  <script src="binaural-renderer.js?v=7.0"></script>
-  <script src="voice-synth.js?v=7.0"></script>
-  <script src="beat-texture.js?v=7.0"></script>
-  <script src="spatial-engine.js?v=7.0"></script>
-  <script src="modules-a.js?v=7.0"></script>
-  <script src="modules-b.js?v=7.0"></script>
-  <script src="audio-engine.js?v=7.0"></script>
-  <script src="presets.js?v=7.0"></script>
-  <script src="hrtf/index.js?v=7.0"></script>
-  <script src="calibration.js?v=7.0"></script>
-  <script src="visualizer.js?v=7.0"></script>
-  <script src="app.js?v=7.0"></script>
+  <script src="binaural-renderer.js?v=7.1"></script>
+  <script src="voice-synth.js?v=7.1"></script>
+  <script src="beat-texture.js?v=7.1"></script>
+  <script src="spatial-engine.js?v=7.1"></script>
+  <script src="modules-a.js?v=7.1"></script>
+  <script src="modules-b.js?v=7.1"></script>
+  <script src="audio-engine.js?v=7.1"></script>
+  <script src="presets.js?v=7.1"></script>
+  <script src="hrtf/index.js?v=7.1"></script>
+  <script src="calibration.js?v=7.1"></script>
+  <script src="visualizer.js?v=7.1"></script>
+  <script src="app.js?v=7.1"></script>
 </body>
 </html>

@@ -59,12 +59,13 @@ MIT KEMAR (Gardner & Martin, JASA 1995), free use with citation.
 | 00 | Breath, tuning, space | breath pacer (in, hold, out, hold in seconds; circle / triangle / square shape with a moving dot), tonal centre (108 Hz default; voices, harp, binaural carrier, body tone, Shepard centre and shimmer follow it), hall reverb with tuned shimmer (3D streams included) |
 | 01 | 3D space & REBAL | REBAL fountain/spiral/balloon, orbit, vertical loop, sphere wander, localisation check, drag-to-place |
 | 02 | Edge of chaos | logistic map + Hénon attractor choose notes, timbres, rhythm and 3D position; motifs mutate before looping |
-| 03 | Binaural beat | on pure tones (four-tone chord per ear) or on rich sounds (waves, pink noise, breathing, humming, Monroe-style mix) frequency-shifted by -b/2 / +b/2 between the ears; nothing pulses in one ear alone |
+| 03 | Binaural beat | on pure tones (four-tone chord per ear) or on rich sounds (waves, pink noise, breathing, humming, gamelan, Monroe-style mix) frequency-shifted by -b/2 / +b/2 between the ears; nothing pulses in one ear alone |
 | 04 | Shepard–Risset | endless staircase on the chord notes (root, just third, fifth in every octave) under a raised-cosine envelope; always consonant |
 | 05 | Somatic | 24-60 Hz with harmonics: swells with each exhale, slow heartbeat, pulse or steady |
 | 06 | Textures | ocean surf paced by the breath, pink-noise cavern with drifting vowels, rain, wind |
 | 07 | Close-up & ritual | whisper, crackles, ear-to-ear wood taps, overtone chant, rendered in the near field |
-| 08 | Trance rhythm | frame drum, drum & rattle or singing bowls at ~4 beats/s; never exactly repetitive (humanised micro-timing, tempo drift, wandering accents, varied strokes) |
+| 08 | Trance rhythm | frame drum, drum & rattle or singing bowls; steady (never exactly repetitive), accelerating journey then silence, or endless acceleration (Risset rhythm) |
+| 09 | Melody between the ears | identical surf in both ears except an all-pass band in one ear: a melody heard only with both ears (Huggins pitch), breath-paced |
 
 Presets (11) and guided sessions (REBAL 20 min, deep relaxation 15 min, expansion 28 min) are in `presets.js`.
 
@@ -83,7 +84,7 @@ voice-synth.js        singing voices (AudioWorklet source-filter model: glottal 
 beat-texture.js       binaural frequency shifter (AudioWorklet): any sound carries the binaural beat
 spatial-engine.js     Module 01: breath clock, REBAL geometry, stream generators
 modules-a.js          Modules 02-04
-modules-b.js          Modules 05-08
+modules-b.js          Modules 05-09
 docs.html             user guide
 calibration.js        ear-model calibration (tournament + blind test)
 hrtf/                 measured ear models (HUTUBS listeners, MIT KEMAR)

@@ -46,13 +46,16 @@ document.addEventListener('DOMContentLoaded', () => {
     ['asmrResonance', 'asmr', 'resonance', pct],
     ['tranceGain', 'trance', 'gain', pct],
     ['tranceTempo', 'trance', 'tempo', (v) => `${v.toFixed(1)} beats/s`],
-    ['tranceVariation', 'trance', 'variation', pct]
+    ['tranceVariation', 'trance', 'variation', pct],
+    ['tranceJourney', 'trance', 'journeyMin', (v) => `${Math.round(v)} min`],
+    ['hugginsGain', 'huggins', 'gain', pct],
+    ['hugginsNotes', 'huggins', 'notes', (v) => `${Math.round(v)}`]
   ];
   const SELECTS = [
     ['spatialTrajectory', 'spatial', 'trajectory'], ['spatialRebalMode', 'spatial', 'rebalMode'], ['spatialFlow', 'spatial', 'flow'],
     ['spatialPalette', 'spatial', 'palette'], ['spatialRenderer', 'spatial', 'renderer'], ['pacSound', 'pac', 'sound'],
     ['chaosPalette', 'chaos', 'palette'], ['chaosRhythm', 'chaos', 'rhythm'], ['chaosScale', 'chaos', 'scale'],
-    ['subPattern', 'sub', 'pattern'], ['ganzfeldTexture', 'ganzfeld', 'texture'], ['asmrPalette', 'asmr', 'palette'], ['tranceInstrument', 'trance', 'instrument']
+    ['subPattern', 'sub', 'pattern'], ['ganzfeldTexture', 'ganzfeld', 'texture'], ['asmrPalette', 'asmr', 'palette'], ['tranceInstrument', 'trance', 'instrument'], ['tranceForm', 'trance', 'form'], ['hugginsBed', 'huggins', 'bed']
   ];
 
   function setParam(mod, key, v) {
@@ -87,6 +90,7 @@ document.addEventListener('DOMContentLoaded', () => {
       setParam(mod, key, el.value);
       if (mod === 'spatial') { updateSpatialVisibility(); updateRendererUI(); }
       if (mod === 'pac') updatePacVisibility();
+      if (mod === 'trance') updateTranceVisibility();
       cancelJourneyOnManual();
     });
   });
@@ -234,6 +238,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('masterGainVal').textContent = pct(engine.params.masterGain);
     updateSpatialVisibility();
     updatePacVisibility();
+    updateTranceVisibility();
   }
 
   function earModelName(id) {
@@ -286,6 +291,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const s = engine.params.pac.sound || 'monroe';
     document.querySelectorAll('.pac-carrier').forEach((el) => { el.style.visibility = ['tones', 'monroe', 'hum'].includes(s) ? '' : 'hidden'; });
     document.querySelectorAll('.pac-tones').forEach((el) => { el.style.visibility = ['tones', 'monroe'].includes(s) ? '' : 'hidden'; });
+  }
+
+  function updateTranceVisibility() {
+    const f = engine.params.trance.form || 'steady';
+    document.querySelectorAll('.trance-journey').forEach((el) => { el.style.visibility = f === 'journey' ? '' : 'hidden'; });
+    if (f === 'steady') $('tranceStatus').textContent = '';
   }
 
   // ------------------------------------------------------------------ presets & morphing
@@ -692,6 +703,11 @@ document.addEventListener('DOMContentLoaded', () => {
       $('telemetryBreathTimes').textContent = `${fmtS(d.inhale)} in${hold(d.holdIn)} · ${fmtS(d.exhale)} out${hold(d.holdOut)}`;
     }
     updateBreathShape();
+    if (engine.isRunning) {
+      const hn = engine.telemetry.hiddenNote;
+      $('hugginsNow').textContent = engine.params.huggins.enabled && hn ? `${hn.name} · ${Math.round(hn.f)} Hz` : '—';
+      if (engine.params.trance.enabled && engine.params.trance.form !== 'steady') $('tranceStatus').textContent = engine.telemetry.tranceStatus || '';
+    }
     if (uiDirty && nowMs - lastUi > 250) { syncUI(); uiDirty = false; lastUi = nowMs; }
     viz.draw(nowMs);
   }
