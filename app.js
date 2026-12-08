@@ -37,7 +37,6 @@ document.addEventListener('DOMContentLoaded', () => {
     ['subGain', 'sub', 'gain', pct],
     ['subFreq', 'sub', 'freq', (v) => `${v.toFixed(1)} Hz`],
     ['subPulse', 'sub', 'pulse', (v) => `${v.toFixed(2)} Hz`],
-    ['subWarmth', 'sub', 'warmth', pct],
     ['ganzfeldGain', 'ganzfeld', 'gain', pct],
     ['ganzfeldColor', 'ganzfeld', 'color', pct],
     ['ganzfeldSweep', 'ganzfeld', 'sweep', pct],

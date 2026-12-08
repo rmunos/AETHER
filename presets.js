@@ -15,7 +15,7 @@
       breath: { inhaleSec: 5, holdIn: 0, exhaleSec: 5, holdOut: 0 },
       spatial: { enabled: true, trajectory: 'rebal', rebalMode: 'program', palette: 'breath', count: 2, gain: 0.95, distance: 1.9, turns: 1.25, room: 0.45, innerSwirl: 0, fountainBreaths: 6, spiralBreaths: 6 },
       pac: { enabled: true, gain: 0.16, harmonics: 0.8, theta: 4.0, breath: 0.7, baseFreq: 216 },
-      sub: { enabled: true, pattern: 'breath', gain: 0.24, freq: 27, warmth: 0.5 }
+      sub: { enabled: true, pattern: 'breath', gain: 0.24, freq: 27 }
     },
     rebalWaves: {
       title: '2. REBAL, water',
@@ -26,7 +26,7 @@
       breath: { inhaleSec: 5, holdIn: 0, exhaleSec: 5, holdOut: 0 },
       spatial: { enabled: true, trajectory: 'rebal', rebalMode: 'program', palette: 'waves', count: 2, gain: 0.95, distance: 1.9, turns: 1.25, room: 0.5, innerSwirl: 0, fountainBreaths: 6, spiralBreaths: 6 },
       pac: { enabled: true, gain: 0.14, harmonics: 0.8, theta: 4.0, breath: 0.7, baseFreq: 216 },
-      sub: { enabled: true, pattern: 'breath', gain: 0.22, freq: 27, warmth: 0.5 }
+      sub: { enabled: true, pattern: 'breath', gain: 0.22, freq: 27 }
     },
     rebalChoir: {
       title: '3. REBAL spiral, voice',
@@ -37,7 +37,7 @@
       breath: { inhaleSec: 4.5, holdIn: 1, exhaleSec: 6.5, holdOut: 0 },
       spatial: { enabled: true, trajectory: 'rebal', rebalMode: 'spiral', palette: 'choir', count: 2, gain: 0.85, distance: 2.1, turns: 1.5, room: 0.55 },
       pac: { enabled: true, gain: 0.2, harmonics: 0.8, theta: 5.0, breath: 0.8, baseFreq: 216 },
-      sub: { enabled: true, pattern: 'breath', gain: 0.3, freq: 27, warmth: 0.5 }
+      sub: { enabled: true, pattern: 'breath', gain: 0.3, freq: 27 }
     },
     rebalHarp: {
       title: '4. REBAL, harp',
@@ -48,7 +48,7 @@
       breath: { inhaleSec: 5, holdIn: 0, exhaleSec: 5, holdOut: 0 },
       spatial: { enabled: true, trajectory: 'rebal', rebalMode: 'program', palette: 'harp', count: 2, gain: 0.9, distance: 1.9, turns: 1.25, room: 0.45, fountainBreaths: 6, spiralBreaths: 6 },
       pac: { enabled: true, gain: 0.18, harmonics: 0.8, theta: 4.0, breath: 0.7, baseFreq: 216 },
-      sub: { enabled: true, pattern: 'breath', gain: 0.24, freq: 27, warmth: 0.5 }
+      sub: { enabled: true, pattern: 'breath', gain: 0.24, freq: 27 }
     },
     surfBowls: {
       title: '5. Breath-paced surf & bowls',
@@ -59,7 +59,7 @@
       breath: { inhaleSec: 4.5, holdIn: 0, exhaleSec: 6.5, holdOut: 0 },
       spatial: { enabled: true, trajectory: 'sphere', palette: 'bowl', count: 3, gain: 0.8, speed: 0.04, distance: 2.2, room: 0.55 },
       ganzfeld: { enabled: true, texture: 'surf', gain: 0.45, color: 0.55, sweep: 0.7 },
-      sub: { enabled: true, pattern: 'heartbeat', gain: 0.35, freq: 32, pulse: 0.9, warmth: 0.45 }
+      sub: { enabled: true, pattern: 'heartbeat', gain: 0.35, freq: 32, pulse: 0.9 }
     },
     edgeOfChaos: {
       title: '6. Edge of chaos (quiet the narrative)',
@@ -80,7 +80,7 @@
       spatial: { enabled: true, trajectory: 'orbit', palette: 'breath', count: 2, gain: 0.55, speed: 0.05, distance: 1.6, room: 0.5 },
       pac: { enabled: true, gain: 0.6, harmonics: 0.8, theta: 6.0, breath: 0.75, baseFreq: 216 },
       ganzfeld: { enabled: true, texture: 'cavern', gain: 0.22, color: 0.7, sweep: 0.45 },
-      sub: { enabled: true, pattern: 'breath', gain: 0.35, freq: 27, warmth: 0.5 }
+      sub: { enabled: true, pattern: 'breath', gain: 0.35, freq: 27 }
     },
     horizon: {
       title: '8. Endless horizon',
@@ -90,7 +90,7 @@
       reverbMix: 0.65,
       spatial: { enabled: true, trajectory: 'sphere', palette: 'chimes', count: 3, gain: 0.5, speed: 0.04, distance: 3.0, room: 0.7 },
       fractal: { enabled: true, gain: 0.6, speed: 0.05, depth: 0.7, center: 216 },
-      sub: { enabled: true, pattern: 'pulse', gain: 0.3, freq: 27, pulse: 0.5, warmth: 0.45 }
+      sub: { enabled: true, pattern: 'pulse', gain: 0.3, freq: 27, pulse: 0.5 }
     },
     grounding: {
       title: '9. Somatic grounding',
@@ -102,7 +102,7 @@
       spatial: { enabled: true, trajectory: 'orbit', palette: 'bowl', count: 2, gain: 0.7, speed: 0.04, distance: 1.5, room: 0.45 },
       pac: { enabled: true, gain: 0.35, harmonics: 0.8, theta: 3.0, breath: 0.85, baseFreq: 216 },
       ganzfeld: { enabled: true, texture: 'surf', gain: 0.32, color: 0.75, sweep: 0.5 },
-      sub: { enabled: true, pattern: 'heartbeat', gain: 0.6, freq: 30, pulse: 0.85, warmth: 0.65 }
+      sub: { enabled: true, pattern: 'heartbeat', gain: 0.6, freq: 30, pulse: 0.85 }
     },
     ganzfeld: {
       title: '10. Sonic void (Ganzfeld)',
@@ -122,7 +122,7 @@
       reverbMix: 0.38,
       spatial: { enabled: true, trajectory: 'sphere', palette: 'choir', count: 2, gain: 0.45, speed: 0.04, distance: 2.4, room: 0.5 },
       asmr: { enabled: true, palette: 'shamanic', gain: 0.6, proximity: 0.5, rate: 4.5, resonance: 0.55 },
-      sub: { enabled: true, pattern: 'breath', gain: 0.3, freq: 27, warmth: 0.5 }
+      sub: { enabled: true, pattern: 'breath', gain: 0.3, freq: 27 }
     },
     closeUp: {
       title: '12. Close-up whisper & droplets',

@@ -65,7 +65,9 @@
       const now = this.ctx.currentTime;
       const tc = immediate ? 0.001 : 0.08;
       const f0 = this.p.freq;
-      const w = this.p.warmth;
+      // harmonic warmth fixed at its maximum (2nd and 3rd harmonics strong): it carries the low tone on headphones
+      // that barely reproduce 24-60 Hz, and listening tests always preferred it at 100 %
+      const w = 1;
       const gains = [0.85, 0.35 + w * 0.55, 0.15 + w * 0.45];
       this.oscs.forEach((o, i) => {
         o.o.frequency.setTargetAtTime(f0 * o.h, now, tc);
@@ -79,7 +81,7 @@
     update(key) {
       const now = this.ctx.currentTime;
       this.bus.gain.setTargetAtTime(this.p.enabled ? this.p.gain * 0.65 : 0, now, 0.08);
-      if (key === 'freq' || key === 'warmth' || key === 'enabled') this._retune(false);
+      if (key === 'freq' || key === 'enabled') this._retune(false);
     }
 
     tick(now, elapsed, isBg, b) {

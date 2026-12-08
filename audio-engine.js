@@ -40,7 +40,7 @@ class ConsciousnessAudioEngine {
       chaos: { enabled: false, palette: 'hybrid', rhythm: 'avalanche', scale: 'pentatonic', gain: 0.55, r: 3.74, rate: 2.6, register: 0.45, morph: 0.6, space3d: true },
       pac: { enabled: false, gain: 0.45, baseFreq: 216, harmonics: 0.8, theta: 6.0, breath: 0.4 },
       fractal: { enabled: false, gain: 0.4, speed: 0.04, depth: 0.55, center: 216 },
-      sub: { enabled: false, gain: 0.45, freq: 27, pattern: 'breath', pulse: 1.0, warmth: 0.45 },
+      sub: { enabled: false, gain: 0.45, freq: 27, pattern: 'breath', pulse: 1.0 },
       ganzfeld: { enabled: false, gain: 0.35, texture: 'surf', color: 0.55, sweep: 0.5 },
       asmr: { enabled: false, gain: 0.5, palette: 'whisper', proximity: 0.3, rate: 3.0, resonance: 0.6 }
     };
