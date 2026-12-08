@@ -28,10 +28,11 @@
 
 // Level trim after the v6.5 reverb calibration: until v6.4 an over-loud hall/room reverb carried this module's loudness.
   const CHAOS_TRIM = 7.2;
-  const SHEPARD_TRIM = 5.0;
+  const SHEPARD_TRIM = 4.06;
   // equal loudness at equal slider level (measured with ISO 532-1 loudness; see tests/loudness.py)
-  const ARCH_TRIM = { metallic: 1, liquid: 1, plucked: 1, subglitch: 1, breath: 1 };
-  const PAC_OUT = { monroe: 1, gamelan: 1, waves: 1, breath: 1, hum: 1, air: 1, tones: 1 };
+  const HYBRID_TRIM = 0.84;
+  const ARCH_TRIM = { metallic: 0.299, liquid: 0.699, plucked: 0.649, subglitch: 2.61, breath: 0.702 };
+  const PAC_OUT = { monroe: 0.263, gamelan: 0.508, waves: 0.31, breath: 0.332, hum: 1.19, air: 0.372, tones: 1.45 };
 
   class ChaosModule {
     constructor(engine) {
@@ -81,8 +82,9 @@
     update(key) {
       const now = this.ctx.currentTime;
       const g = this._gainTarget();
-      this.bus.gain.setTargetAtTime(this.p.space3d ? 0 : g * 0.5 * CHAOS_TRIM, now, 0.05);
-      this.slotGain.forEach((sg) => sg.gain.setTargetAtTime(this.p.space3d ? g * 0.9 * CHAOS_TRIM : 0, now, 0.05));
+      const ct = CHAOS_TRIM * (this.p.palette === 'hybrid' ? HYBRID_TRIM : 1); // the mix of timbres is denser
+      this.bus.gain.setTargetAtTime(this.p.space3d ? 0 : g * 0.5 * ct, now, 0.05);
+      this.slotGain.forEach((sg) => sg.gain.setTargetAtTime(this.p.space3d ? g * 0.9 * ct : 0, now, 0.05));
       if (key === 'enabled' && this.p.enabled) this.next = 0;
     }
 

@@ -28,7 +28,7 @@ class ConsciousnessAudioEngine {
     this.offline = false;
     this.nodes = {};
     this.params = {
-      masterGain: 0.65,
+      masterGain: 0.9, // v7.3: 0.65 before the loudness calibration, which lowered the loudest sounds
       reverbMix: 0.4,
       root: 108, // tonal centre (Hz): every module is tuned to it
       breath: { inhaleSec: 5, holdIn: 0, exhaleSec: 5, holdOut: 0 },
@@ -73,8 +73,10 @@ class ConsciousnessAudioEngine {
     // ---- master chain
     this.mixBus = ctx.createGain();
     this.limiter = ctx.createDynamicsCompressor();
-    this.limiter.threshold.value = -8; // catches peaks only (v6.4: -12 dB, constantly compressing an over-loud reverb)
-    this.limiter.knee.value = 6;
+    // catches peaks only: -1 dB (v6.4: -12 dB, constantly compressing an over-loud reverb; v6.5-7.2: -8 dB, which
+    // still squeezed single transient modules such as the drum: 'too low'); the soft clip below is the last stage
+    this.limiter.threshold.value = -1;
+    this.limiter.knee.value = 3;
     this.limiter.ratio.value = 12;
     this.limiter.attack.value = 0.003;
     this.limiter.release.value = 0.3;

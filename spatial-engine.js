@@ -75,8 +75,8 @@
   // the lower and the higher sound swap sides every breath (when the streams meet on the body axis)
   const MIRROR = [2, 3, 0, 1];
   // Level trims per palette after the v6.5 reverb calibration (until v6.4 an over-loud room reverb carried the level)
-  const PALETTE_TRIM = { breath: 2.4, waves: 2.1, choir: 6.7, harp: 3.2, water: 9.0, bowl: 2.0, chimes: 7.8 };
-  const TEST_TRIM = 3.3;
+  const PALETTE_TRIM = { breath: 0.639, waves: 0.496, choir: 3.43, harp: 1.53, water: 2.28, bowl: 1.86, chimes: 2.8 };
+  const TEST_TRIM = 0.592;
   // voice / bowl note per side (harmonics of root/2): left 2x root, right 3x root (a fifth higher), front 2.5x, back 1.5x
   const DIR_NOTE = [5, 6, 3, 4];
   // harp: notes of the major chord on root, in a register per side (left = root octave, right = one octave higher)

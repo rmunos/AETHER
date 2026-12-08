@@ -50,14 +50,22 @@
       this.lp1.connect(this.lp2);
       this.lp2.connect(this.pulse);
       this.pulse.connect(this.bus);
-      this.oscs = [1, 2, 3].map((h) => {
-        const o = ctx.createOscillator();
-        const g = ctx.createGain();
-        o.connect(g);
-        g.connect(this.lp1);
-        o.start();
-        return { o, g, h };
+      // one oscillator carrying eight harmonics. On headphones the fundamental (24-60 Hz) is barely audible, so the
+      // tone is carried by its harmonics (the ear restores the low pitch); Schroeder phases keep the peaks low, so
+      // the tone can be loud without pushing the limiter
+      const H = this.p.harm || [0.45, 0.6, 0.6, 0.55, 0.45, 0.35, 0.25, 0.18];
+      const re = new Float32Array(H.length + 1);
+      const im = new Float32Array(H.length + 1);
+      H.forEach((a, k) => {
+        const n = k + 1;
+        const ph = (-Math.PI * n * (n - 1)) / H.length;
+        re[n] = a * Math.sin(ph);
+        im[n] = a * Math.cos(ph);
       });
+      this.osc = ctx.createOscillator();
+      this.osc.setPeriodicWave(ctx.createPeriodicWave(re, im)); // normalised: peak 1
+      this.osc.connect(this.lp1);
+      this.osc.start();
       this._retune(true);
     }
 
@@ -65,15 +73,8 @@
       const now = this.ctx.currentTime;
       const tc = immediate ? 0.001 : 0.08;
       const f0 = this.p.freq;
-      // harmonic warmth fixed at its maximum (2nd and 3rd harmonics strong): it carries the low tone on headphones
-      // that barely reproduce 24-60 Hz, and listening tests always preferred it at 100 %
-      const w = 1;
-      const gains = [0.85, 0.35 + w * 0.55, 0.15 + w * 0.45];
-      this.oscs.forEach((o, i) => {
-        o.o.frequency.setTargetAtTime(f0 * o.h, now, tc);
-        o.g.gain.setTargetAtTime(gains[i], now, tc);
-      });
-      const cut = Math.min(220, f0 * (3.2 + w * 2.5));
+      this.osc.frequency.setTargetAtTime(f0, now, tc);
+      const cut = Math.min(340, f0 * 9.5);
       this.lp1.frequency.setTargetAtTime(cut, now, tc);
       this.lp2.frequency.setTargetAtTime(cut, now, tc);
     }
@@ -93,9 +94,10 @@
       } else if (p.pattern === 'heartbeat') {
         const bps = clamp(p.pulse, 0.6, 1.6); // beats per second (36-96 BPM)
         const ph = (elapsed * bps) % 1;
-        const lub = Math.exp(-ph / 0.06) * (ph < 0.4 ? 1 : 0);
-        const dub = ph > 0.28 ? 0.7 * Math.exp(-(ph - 0.28) / 0.07) : 0;
-        v = 0.12 + 1.1 * Math.max(lub, dub);
+        // lub-dub with a little more sustain and lower peaks than before (v7.3): as loud, without pushing the limiter
+        const lub = Math.exp(-ph / 0.1) * (ph < 0.45 ? 1 : 0);
+        const dub = ph > 0.28 ? 0.7 * Math.exp(-(ph - 0.28) / 0.09) : 0;
+        v = 0.2 + 0.8 * Math.max(lub, dub);
       } else if (p.pattern === 'breath') {
         const lung = b ? b.lung : 0.5;
         v = 0.3 + 0.7 * (1 - lung); // grows as you breathe out, softens as you breathe in
@@ -117,9 +119,9 @@
   }
 
 // Level trim after the v6.5 reverb calibration: until v6.4 an over-loud hall/room reverb carried this module's loudness.
-  const TEXTURE_TRIM = { surf: 7.8, cavern: 4.5, rain: 7.0, wind: 7.0 };
-  const SUB_TRIM = { breath: 1, heartbeat: 1, pulse: 1, steady: 1 };
-  const RITUAL_TRIM = { whisper: 1.6, throat: 1.6, shamanic: 2.6, crackle: 2.2, tapping: 2.2 };
+  const TEXTURE_TRIM = { surf: 2.74, cavern: 2.41, rain: 2.55, wind: 2.18 };
+  const SUB_TRIM = { breath: 3.06, heartbeat: 6.6, pulse: 3.24, steady: 3.42 };
+  const RITUAL_TRIM = { whisper: 0.219, throat: 0.26, shamanic: 2.6, crackle: 1.96, tapping: 0.862 };
 
   class TextureModule {
     constructor(engine) {
@@ -496,11 +498,26 @@
   // a human player), a slow tempo drift, accents and small phrase variations, and the sound of every stroke.
   // `variation` 0 = exactly repetitive, 1 = loose; default 0.35.
   const MEMBRANE = [1, 1.59, 2.14, 2.3, 2.65]; // modes of a circular membrane (ideal drum head)
-  const MEMBRANE_TAU = [0.26, 0.15, 0.1, 0.09, 0.07];
+  const MEMBRANE_TAU = [0.3, 0.2, 0.14, 0.12, 0.1]; // v7.3: longer ring (a fuller drum at the same peak level)
   const BOWL_NOTES = [2, 3, 2.5, 4]; // x tonal centre: octave, twelfth, major tenth, double octave (one chord)
   const BOWL_PATTERNS = [[0, 2, 1, 2], [0, 2, 1, 3], [0, 1, 2, 1], [0, 3, 1, 2]];
   const PHRASE_VARIANTS = ['accent3', 'accent13', 'flam', 'ghost', 'double'];
-  const TRANCE_TRIM = { drum: 0.9, drumRattle: 0.8, bowls: 1.3 };
+  const TRANCE_TRIM = { drum: 2.03, drumRattle: 1.71, bowls: 0.98 };
+  // saturation drive (input scaling before the soft knee at 0.3; output scaled back by 1 / drive)
+  const TRANCE_DRIVE = { drum: 0.9, drumRattle: 0.9, bowls: 0.25 };
+  let SAT_CURVE = null;
+  function satCurve() {
+    const n = 4097;
+    const c = new Float32Array(n);
+    const a = 0.3;
+    const cap = 0.6;
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * 2 - 1;
+      const ax = Math.abs(x);
+      c[i] = Math.sign(x) * (ax <= a ? ax : a + (cap - a) * Math.tanh((ax - a) / (cap - a)));
+    }
+    return c;
+  }
   const gauss = () => {
     let u = 0;
     while (u === 0) u = Math.random();
@@ -515,11 +532,26 @@
       const ctx = this.ctx;
       const r = engine.renderer;
       this.slots = [4, 5]; // free renderer slots (module 01 uses 0-3)
-      this.inputs = this.slots.map((s) => {
+      this.outs = this.slots.map((s) => {
         const g = ctx.createGain();
         g.gain.value = 0;
         g.connect(r.input(s));
         return g;
+      });
+      // soft saturation on each slot (as on tape): only the first milliseconds of a stroke reach the knee, so the
+      // peaks come down without pumping and the drum sounds full at a level that does not push the master limiter
+      this.drives = [];
+      this.posts = [];
+      this.inputs = this.outs.map((g) => {
+        const drive = ctx.createGain();
+        const sh = ctx.createWaveShaper();
+        sh.curve = SAT_CURVE || (SAT_CURVE = satCurve());
+        sh.oversample = '4x';
+        const post = ctx.createGain();
+        drive.connect(sh); sh.connect(post); post.connect(g);
+        this.drives.push(drive);
+        this.posts.push(post);
+        return drive;
       });
       this.noiseBuf = pinkBuffer(ctx, 2, 1);
       this.rattleBufs = [0, 1, 2, 3, 4, 5].map(() => this._rattleBuffer());
@@ -571,7 +603,10 @@
       const g = this.p.enabled ? this.p.gain * (TRANCE_TRIM[inst] || 1) : 0;
       // a slow fade-in when the rhythm starts (no sudden first stroke)
       const tc = this.p.enabled && (key === 'enabled' || key === 'init' || key === 'instrument') ? 0.8 : 0.1;
-      this.inputs.forEach((i) => i.gain.setTargetAtTime(g, now, tc));
+      this.outs.forEach((o) => o.gain.setTargetAtTime(g, now, tc));
+      const D = this.p.drive || TRANCE_DRIVE[inst] || 0.5;
+      this.drives.forEach((d) => d.gain.setTargetAtTime(D, now, 0.05));
+      this.posts.forEach((p) => p.gain.setTargetAtTime(1 / D, now, 0.05));
       if (key === 'instrument' || key === 'enabled') this.next = 0;
     }
 
@@ -644,7 +679,7 @@
         o.start(t); o.stop(t + tau * 7 + 0.02);
       });
       // skin: the body of the stroke around 300-700 Hz; slap: the attack, 1.5-3.5 kHz
-      this._noise(out, t, 0.06, 380 + 300 * edge, 1.1, 0.5 * vel);
+      this._noise(out, t, 0.1, 380 + 300 * edge, 1.1, 0.55 * vel);
       this._noise(out, t, 0.02, 1500 + 2000 * edge, 0.8, 0.35 * vel * (0.6 + edge));
     }
 
@@ -851,7 +886,7 @@
   // the same notes) starts the melody and fades out over 45 s, so the ear learns where to listen. The layer is dry
   // (no reverb, no panning), so nothing mixes the ears.
   const HUG_RATIO = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3];
-  const HUG_TRIM = { surf: 1.6, white: 1.6, pink: 1.6 };
+  const HUG_TRIM = { surf: 0.487, white: 0.825, pink: 0.605 };
   const GUIDE_FADE = 45; // seconds
 
   function whiteBuffer(ctx, seconds) {

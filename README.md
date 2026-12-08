@@ -61,11 +61,15 @@ MIT KEMAR (Gardner & Martin, JASA 1995), free use with citation.
 | 02 | Edge of chaos | logistic map + Hénon attractor choose notes, timbres, rhythm and 3D position; motifs mutate before looping |
 | 03 | Binaural beat | on pure tones (four-tone chord per ear) or on rich sounds (waves, pink noise, breathing, humming, gamelan, Monroe-style mix) frequency-shifted by -b/2 / +b/2 between the ears; nothing pulses in one ear alone |
 | 04 | Shepard–Risset | endless staircase on the chord notes (root, just third, fifth in every octave) under a raised-cosine envelope; always consonant |
-| 05 | Somatic | 24-60 Hz with harmonics: swells with each exhale, slow heartbeat, pulse or steady |
+| 05 | Somatic | 24-60 Hz carried by eight harmonics (the ear restores the low pitch on headphones): swells with each exhale, slow heartbeat, pulse or steady |
 | 06 | Textures | ocean surf paced by the breath, pink-noise cavern with drifting vowels, rain, wind |
 | 07 | Close-up & ritual | whisper, crackles, ear-to-ear wood taps, overtone chant, rendered in the near field |
 | 08 | Trance rhythm | frame drum, drum & rattle or singing bowls; steady (never exactly repetitive), accelerating journey then silence, or endless acceleration (Risset rhythm) |
-| 09 | Melody between the ears | identical surf in both ears except an all-pass band in one ear: a melody heard only with both ears (Huggins pitch), breath-paced |
+| 09 | Melody between the ears | identical surf, wind or noise in both ears except an all-pass band in one ear: a melody heard only with both ears (Huggins pitch), breath-paced, with a guide tone that fades out |
+
+Every sound and option is calibrated to the same loudness at the same slider level (ISO 532-1 loudness, N5), and
+the presets to about the same overall loudness: `tests/loudness_jobs.py`, `tests/loudness.py`,
+`tests/loudness_trims.py`, `tests/preset_loudness.py`.
 
 Presets (11) and guided sessions (REBAL 20 min, deep relaxation 15 min, expansion 28 min) are in `presets.js`.
 
