@@ -201,7 +201,7 @@ document.addEventListener('DOMContentLoaded', () => {
     breathShape.word.setAttribute('fill', STAGE_COL[stage]);
     breathShape.count.textContent = engine.isRunning ? `${Math.max(1, Math.ceil((1 - p) * sg.dur - 0.05))}` : '';
   }
-  document.querySelectorAll('.breath-chip').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.breath-chip[data-breath]').forEach((b) => b.addEventListener('click', () => {
     const [i, hi, o, ho] = b.dataset.breath.split(',').map(Number);
     engine.setBreath('inhaleSec', i); engine.setBreath('holdIn', hi); engine.setBreath('exhaleSec', o); engine.setBreath('holdOut', ho);
     syncUI();
@@ -707,14 +707,45 @@ document.addEventListener('DOMContentLoaded', () => {
     sel.hidden = devs.length < 2;
     return { devs, label: cur ? cur.label : '' };
   }
+  function followMsg(text, warn) {
+    const st = $('followStatus');
+    st.textContent = text;
+    st.classList.toggle('warn', !!warn);
+  }
   async function followStart() {
-    if (!engine.isRunning) { $('followStatus').textContent = 'Start the sound first (play), then turn breath following on.'; return false; }
+    const btn = $('followBtn');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      followMsg('This browser cannot use the microphone on this page.', true);
+      return false;
+    }
+    btn.textContent = '🎙 Starting…';
+    followMsg('Allow the microphone when your browser asks.');
+    const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    if (follow.deviceId) audio.deviceId = { exact: follow.deviceId };
+    // ask for the microphone at once (within the click) and start the sound if it is not playing
+    let micP = navigator.mediaDevices.getUserMedia({ audio });
+    micP.catch(() => {});
+    if (!engine.isRunning) {
+      try { await toggleAudio(); } catch (e) { console.warn('[AETHER] start', e); }
+    }
     try {
-      const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
-      if (follow.deviceId) audio.deviceId = { exact: follow.deviceId };
-      follow.stream = await navigator.mediaDevices.getUserMedia({ audio });
+      try {
+        follow.stream = await micP;
+      } catch (e) {
+        if (e && e.name === 'OverconstrainedError' && follow.deviceId) { // the chosen microphone is gone
+          follow.deviceId = null;
+          delete audio.deviceId;
+          micP = navigator.mediaDevices.getUserMedia({ audio });
+          follow.stream = await micP;
+        } else throw e;
+      }
     } catch (e) {
-      $('followStatus').textContent = `Microphone not available (${e.name || e}).`;
+      btn.textContent = '🎙 Follow my breath';
+      const name = (e && e.name) || String(e);
+      if (name === 'NotAllowedError' || name === 'SecurityError') followMsg('The microphone is blocked. Allow it for this site (the icon left of the address) and, on a Mac, in System Settings → Privacy & Security → Microphone, then click again.', true);
+      else if (name === 'NotFoundError') followMsg('No microphone found.', true);
+      else if (name === 'NotReadableError') followMsg('The microphone is busy or unavailable (another app may be using it).', true);
+      else followMsg(`Microphone not available (${name}).`, true);
       return false;
     }
     const ctx = engine.ctx;

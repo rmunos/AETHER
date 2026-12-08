@@ -221,3 +221,4 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .follow-meter { grid-column: 1 / -1; height: 4px; background: rgba(148, 163, 184, 0.15); border-radius: 2px; overflow: hidden; }
 .follow-meter > div { height: 100%; width: 0%; background: #fbbf24; transition: width 0.08s linear; }
 .follow-status { grid-column: 1 / -1; font-family: var(--font-mono); font-size: 0.66rem; color: #94a3b8; line-height: 1.35; }
+.follow-status.warn { color: #fbbf24; }
