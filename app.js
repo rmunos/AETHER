@@ -43,13 +43,16 @@ document.addEventListener('DOMContentLoaded', () => {
     ['asmrGain', 'asmr', 'gain', pct],
     ['asmrProximity', 'asmr', 'proximity', (v) => `${(0.12 + 1.3 * v).toFixed(2)} m`],
     ['asmrRate', 'asmr', 'rate', (v) => v.toFixed(1)],
-    ['asmrResonance', 'asmr', 'resonance', pct]
+    ['asmrResonance', 'asmr', 'resonance', pct],
+    ['tranceGain', 'trance', 'gain', pct],
+    ['tranceTempo', 'trance', 'tempo', (v) => `${v.toFixed(1)} beats/s`],
+    ['tranceVariation', 'trance', 'variation', pct]
   ];
   const SELECTS = [
     ['spatialTrajectory', 'spatial', 'trajectory'], ['spatialRebalMode', 'spatial', 'rebalMode'], ['spatialFlow', 'spatial', 'flow'],
     ['spatialPalette', 'spatial', 'palette'], ['spatialRenderer', 'spatial', 'renderer'],
     ['chaosPalette', 'chaos', 'palette'], ['chaosRhythm', 'chaos', 'rhythm'], ['chaosScale', 'chaos', 'scale'],
-    ['subPattern', 'sub', 'pattern'], ['ganzfeldTexture', 'ganzfeld', 'texture'], ['asmrPalette', 'asmr', 'palette']
+    ['subPattern', 'sub', 'pattern'], ['ganzfeldTexture', 'ganzfeld', 'texture'], ['asmrPalette', 'asmr', 'palette'], ['tranceInstrument', 'trance', 'instrument']
   ];
 
   function setParam(mod, key, v) {

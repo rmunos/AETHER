@@ -486,5 +486,267 @@
     }
   }
 
-  global.AetherModules = Object.assign(global.AetherModules || {}, { SomaticModule, TextureModule, RitualModule, vowel });
+
+  // ==========================================================================================
+  // 08 — Trance rhythm: a steady pulse (drum, drum and rattle, or bowls) that never repeats exactly
+  // ==========================================================================================
+  // Steady drumming at about 4 beats per second is used in shamanic traditions to induce trance (Harner 1980;
+  // Maxfield 1990). The pulse stays steady; what varies, gently and all the time: micro-timing (correlated, as with
+  // a human player), a slow tempo drift, accents and small phrase variations, and the sound of every stroke.
+  // `variation` 0 = exactly repetitive, 1 = loose; default 0.35.
+  const MEMBRANE = [1, 1.59, 2.14, 2.3, 2.65]; // modes of a circular membrane (ideal drum head)
+  const MEMBRANE_TAU = [0.26, 0.15, 0.1, 0.09, 0.07];
+  const BOWL_NOTES = [2, 3, 2.5, 4]; // x tonal centre: octave, twelfth, major tenth, double octave (one chord)
+  const BOWL_PATTERNS = [[0, 2, 1, 2], [0, 2, 1, 3], [0, 1, 2, 1], [0, 3, 1, 2]];
+  const PHRASE_VARIANTS = ['accent3', 'accent13', 'flam', 'ghost', 'double'];
+  const TRANCE_TRIM = { drum: 0.9, drumRattle: 0.8, bowls: 1.3 };
+  const gauss = () => {
+    let u = 0;
+    while (u === 0) u = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * Math.random());
+  };
+
+  class TranceModule {
+    constructor(engine) {
+      this.engine = engine;
+      this.ctx = engine.ctx;
+      this.p = engine.params.trance;
+      const ctx = this.ctx;
+      const r = engine.renderer;
+      this.slots = [4, 5]; // free renderer slots (module 01 uses 0-3)
+      this.inputs = this.slots.map((s) => {
+        const g = ctx.createGain();
+        g.gain.value = 0;
+        g.connect(r.input(s));
+        return g;
+      });
+      this.noiseBuf = pinkBuffer(ctx, 2, 1);
+      this.rattleBufs = [0, 1, 2, 3, 4, 5].map(() => this._rattleBuffer());
+      this.next = 0;
+      this.beat = 0;
+      this.jit = 0;
+      this.variant = null;
+      this.bowlPat = 0;
+      this.lastPlace = 0;
+      this.ph1 = Math.random() * TAU;
+      this.ph2 = Math.random() * TAU;
+      this.rot = Math.random() * TAU;
+      this.log = []; // onset times of the main strokes (tests)
+    }
+
+    _rattleBuffer() {
+      // seeds in a gourd: 10-18 tiny clicks spread over ~80 ms
+      const ctx = this.ctx;
+      const sr = ctx.sampleRate;
+      const len = Math.floor(sr * 0.16);
+      const buf = ctx.createBuffer(1, len, sr);
+      const d = buf.getChannelData(0);
+      const n = 10 + Math.floor(Math.random() * 9);
+      for (let g = 0; g < n; g++) {
+        const t0 = Math.max(0, Math.min(0.11, 0.035 + 0.022 * gauss()));
+        const start = Math.floor(t0 * sr);
+        const dur = Math.floor(sr * (0.0015 + 0.003 * Math.random()));
+        const amp = 0.4 + 0.6 * Math.random();
+        let prev = 0;
+        for (let i = 0; i < dur && start + i < len; i++) {
+          const w = Math.random() * 2 - 1;
+          d[start + i] += amp * (w - prev) * Math.exp((-4 * i) / dur);
+          prev = w;
+        }
+      }
+      let pk = 0;
+      for (let i = 0; i < len; i++) pk = Math.max(pk, Math.abs(d[i]));
+      for (let i = 0; i < len; i++) d[i] *= 0.6 / (pk + 1e-9);
+      return buf;
+    }
+
+    _root() {
+      return this.engine.params.root || 108;
+    }
+
+    update(key) {
+      const now = this.ctx.currentTime;
+      const inst = this.p.instrument || 'drumRattle';
+      const g = this.p.enabled ? this.p.gain * (TRANCE_TRIM[inst] || 1) : 0;
+      // a slow fade-in when the rhythm starts (no sudden first stroke)
+      const tc = this.p.enabled && (key === 'enabled' || key === 'init' || key === 'instrument') ? 0.8 : 0.1;
+      this.inputs.forEach((i) => i.gain.setTargetAtTime(g, now, tc));
+      if (key === 'instrument' || key === 'enabled') this.next = 0;
+    }
+
+    _tempo(elapsed, v) {
+      const base = clamp(this.p.tempo || 4, 1, 6);
+      const drift = 0.6 * Math.sin((TAU * elapsed) / 53 + this.ph1) + 0.4 * Math.sin((TAU * elapsed) / 31 + this.ph2);
+      return base * (1 + 0.025 * v * drift);
+    }
+
+    _place(t, elapsed, inst) {
+      if (t - this.lastPlace < 0.03) return;
+      this.lastPlace = t;
+      const r = this.engine.renderer;
+      const put = (k, az, el, d) => r.setPosition(this.slots[k], d * Math.cos(el) * Math.sin(az), d * Math.sin(el), -d * Math.cos(el) * Math.cos(az), 0, t);
+      if (inst === 'bowls') {
+        // two bowls on opposite sides, turning slowly around you (one turn in 90 s)
+        const a = this.rot + (TAU * elapsed) / 90;
+        put(0, a + Math.PI / 2, 0.05, 1.5);
+        put(1, a - Math.PI / 2, 0.05, 1.5);
+      } else {
+        // drum in front, swaying gently; rattle circling slowly around you (one turn in 64 s)
+        put(0, 0.17 * Math.sin((TAU * elapsed) / 8.3), -0.15, 1.3);
+        put(1, this.rot + (TAU * elapsed) / 64, 0.15, 0.9);
+      }
+    }
+
+    _noise(dest, t, dur, f, q, lvl) {
+      const ctx = this.ctx;
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuf;
+      const flt = ctx.createBiquadFilter();
+      flt.type = 'bandpass';
+      flt.frequency.value = f;
+      flt.Q.value = q;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(lvl, t + 0.002);
+      g.gain.setTargetAtTime(0, t + 0.003, dur / 3);
+      src.connect(flt); flt.connect(g); g.connect(dest);
+      src.start(t, Math.random() * 1.5, dur * 3 + 0.02);
+    }
+
+    _drum(t, vel, v, grace) {
+      const ctx = this.ctx;
+      const f0 = 74 * (1 + gauss() * (0.004 + 0.018 * v)); // the head is struck at a slightly different place each time
+      const edge = clamp(0.35 + gauss() * 0.12 * (0.25 + v), 0.1, 0.9); // centre (deep) .. edge (brighter)
+      const out = ctx.createGain();
+      out.connect(this.inputs[0]);
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.Q.value = 0.5;
+      lp.frequency.value = 450 + 1100 * (0.4 + 0.6 * vel) * (0.6 + 0.4 * edge);
+      lp.connect(out);
+      const amps = [1, 0.55 * edge, 0.4 * edge, 0.3 * edge, 0.22 * edge];
+      MEMBRANE.forEach((m, i) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        const f = f0 * m;
+        if (i === 0) {
+          o.frequency.setValueAtTime(f * (1.2 + 0.15 * vel), t);
+          o.frequency.exponentialRampToValueAtTime(f, t + 0.05);
+        } else {
+          o.frequency.value = f;
+        }
+        const tau = MEMBRANE_TAU[i] * (0.92 + 0.16 * Math.random());
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(amps[i] * vel * (grace ? 0.8 : 1), t + 0.002);
+        g.gain.setTargetAtTime(0, t + 0.002, tau);
+        o.connect(g); g.connect(lp);
+        o.start(t); o.stop(t + tau * 7 + 0.02);
+      });
+      this._noise(out, t, 0.014, 800 + 700 * edge, 0.9, 0.16 * vel * (0.5 + edge));
+    }
+
+    _rattle(t, vel, v, k) {
+      const ctx = this.ctx;
+      const src = ctx.createBufferSource();
+      src.buffer = this.rattleBufs[Math.floor(Math.random() * this.rattleBufs.length)];
+      src.playbackRate.value = 1 + (Math.random() - 0.5) * (0.06 + 0.2 * v);
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 2200;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 8500;
+      const g = ctx.createGain();
+      g.gain.value = 0.42 * vel * (k % 2 ? 0.72 : 1) * (1 + gauss() * (0.04 + 0.12 * v));
+      src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(this.inputs[1]);
+      src.start(t);
+    }
+
+    _bowl(dest, t, f, vel, v) {
+      const ctx = this.ctx;
+      const out = ctx.createGain();
+      out.gain.value = 0.2 * vel;
+      out.connect(dest);
+      const fn = f * (1 + gauss() * 0.0015 * v);
+      // harmonic partials with a slow beating partner each (the shimmer of a bowl), soft mallet
+      [[1, 1, 3.4, 0.7], [2, 0.28, 1.7, 1.0], [3, 0.08, 0.9, 1.3]].forEach(([h, a, tau, beat]) => {
+        [0, beat].forEach((df, j) => {
+          const o = ctx.createOscillator();
+          o.frequency.value = fn * h + df;
+          const g = ctx.createGain();
+          const tt = tau * (0.9 + 0.2 * Math.random());
+          g.gain.setValueAtTime(0, t);
+          g.gain.linearRampToValueAtTime(a * (j ? 0.55 : 1), t + 0.012);
+          g.gain.setTargetAtTime(0, t + 0.012, tt);
+          o.connect(g); g.connect(out);
+          o.start(t); o.stop(t + tt * 7 + 0.05);
+        });
+      });
+      this._noise(out, t, 0.02, 320, 0.7, 0.35);
+    }
+
+    _phrase(k, v) {
+      // a new variant may start every 16 beats; most phrases keep the plain pattern
+      if (k % 16 === 0) {
+        this.variant = null;
+        if (v > 0 && Math.random() < 0.8 * v) {
+          this.variant = { type: PHRASE_VARIANTS[Math.floor(Math.random() * PHRASE_VARIANTS.length)], at: k + 4 + Math.floor(Math.random() * 12) };
+        }
+      }
+      return this.variant;
+    }
+
+    _stroke(inst, t, k, v, period) {
+      const g4 = k % 4;
+      if (inst === 'bowls') {
+        if (k % 16 === 0 && v > 0 && Math.random() < 0.6 * v) this.bowlPat = Math.floor(Math.random() * BOWL_PATTERNS.length);
+        const extra = (g4 === 1 || g4 === 3) && Math.random() < 0.12 * v;
+        if (!(g4 === 0 || g4 === 2 || extra)) return;
+        const pat = BOWL_PATTERNS[this.bowlPat];
+        const n = k >> 1;
+        let idx = pat[n % pat.length];
+        if (v > 0 && Math.random() < 0.08 * v) idx = Math.floor(Math.random() * BOWL_NOTES.length);
+        const vel = clamp((g4 === 0 ? 1 : 0.82) * (extra ? 0.5 : 1) * (1 + gauss() * (0.02 + 0.08 * v)), 0.3, 1.05);
+        this._bowl(this.inputs[n % 2], t, this._root() * BOWL_NOTES[idx], vel, v);
+        return;
+      }
+      const ph = this._phrase(k, v);
+      let vel = g4 === 0 ? 1 : 0.78;
+      if (ph && ph.type === 'accent3') vel = g4 === 2 ? 0.95 : g4 === 0 ? 0.84 : 0.78;
+      if (ph && ph.type === 'accent13') vel = g4 === 0 || g4 === 2 ? 0.95 : 0.76;
+      if (ph && ph.type === 'ghost' && ph.at === k) vel = 0.35;
+      vel = clamp(vel * (1 + gauss() * (0.02 + 0.09 * v)), 0.25, 1.05);
+      this._drum(t, vel, v, false);
+      if (ph && ph.type === 'flam' && ph.at === k) this._drum(t - 0.026, 0.45 * vel, v, true);
+      if (ph && ph.type === 'double' && ph.at === k) this._drum(t + period / 2, 0.5 * vel, v, true);
+      if (inst === 'drumRattle') this._rattle(t + 0.012 + Math.abs(gauss()) * (0.004 + 0.012 * v), vel, v, k);
+    }
+
+    tick(now, elapsed) {
+      const p = this.p;
+      if (!p.enabled) return;
+      const v = clamp(p.variation !== undefined ? p.variation : 0.35, 0, 1);
+      const inst = p.instrument || 'drumRattle';
+      this._place(now + 0.1, elapsed, inst);
+      if (this.next === 0 || this.next < now - 0.25) {
+        this.next = now + 0.25;
+        this.beat = 0;
+        this.jit = 0;
+      }
+      let guard = 0;
+      while (this.next < now + 0.15 && guard++ < 16) {
+        const period = 1 / this._tempo(elapsed, v);
+        // correlated micro-timing (AR(1)), standard deviation 2 ms (v = 0.0) .. 12 ms (v = 1)
+        this.jit = v > 0 ? 0.75 * this.jit + 0.66 * gauss() * (0.002 + 0.01 * v) : 0;
+        const t = Math.max(now + 0.005, this.next + this.jit);
+        this._stroke(inst, t, this.beat, v, period);
+        this.log.push(t);
+        if (this.log.length > 400) this.log.shift();
+        this.next += period;
+        this.beat++;
+      }
+    }
+  }
+
+  global.AetherModules = Object.assign(global.AetherModules || {}, { SomaticModule, TextureModule, RitualModule, TranceModule, vowel });
 })(typeof window !== 'undefined' ? window : globalThis);

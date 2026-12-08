@@ -10,7 +10,7 @@
   <title>AETHER // 3D sound for meditation and expanded states</title>
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
   <link rel="apple-touch-icon" href="icon-512.png" />
-  <link rel="stylesheet" href="styles.css?v=6.7.2" />
+  <link rel="stylesheet" href="styles.css?v=6.8" />
 </head>
 <body>
   <div class="app-shell">
@@ -482,7 +482,7 @@
           <div class="module-header">
             <div>
               <span class="module-tag tag-fuchsia">07 // CLOSE-UP &amp; RITUAL</span>
-              <h3>Whisper, taps, drum, overtone chant</h3>
+              <h3>Whisper, taps, overtone chant</h3>
             </div>
             <div class="header-actions">
               <button type="button" class="btn-solo" data-solo="asmr">SOLO</button>
@@ -498,7 +498,6 @@
                   <option value="whisper" selected>Whisper circling the head</option>
                   <option value="crackle">Soft crackles</option>
                   <option value="tapping">Wood taps, ear to ear</option>
-                  <option value="shamanic">Frame drum &amp; rattle</option>
                   <option value="throat">Overtone chant</option>
                 </select>
               </div>
@@ -523,6 +522,47 @@
             </div>
           </div>
         </article>
+
+        <!-- MODULE 08 -->
+        <article class="module-card" data-module="trance">
+          <div class="module-header">
+            <div>
+              <span class="module-tag tag-amber">08 // TRANCE RHYTHM</span>
+              <h3>Trance drum &amp; bowls</h3>
+            </div>
+            <div class="header-actions">
+              <button type="button" class="btn-solo" data-solo="trance">SOLO</button>
+              <label class="toggle-switch"><input type="checkbox" id="tranceEnabled" /><span class="slider"></span></label>
+            </div>
+          </div>
+          <p class="module-subtitle">A steady pulse that never repeats exactly: tiny timing shifts as with a human player, wandering accents, every stroke slightly different. Drumming at about 4 beats per second is used in shamanic journeys to induce trance.</p>
+          <div class="control-list">
+            <div class="control-row two-col">
+              <div>
+                <div class="control-label"><span>Instrument</span></div>
+                <select id="tranceInstrument" class="select-input">
+                  <option value="drum">Frame drum</option>
+                  <option value="drumRattle" selected>Drum &amp; rattle</option>
+                  <option value="bowls">Singing bowls</option>
+                </select>
+              </div>
+              <div>
+                <div class="control-label"><span>Level</span><span class="mono-val" id="tranceGainVal">50%</span></div>
+                <input type="range" id="tranceGain" min="0" max="1" step="0.01" value="0.5" />
+              </div>
+            </div>
+            <div class="control-row two-col">
+              <div>
+                <div class="control-label"><span>Tempo</span><span class="mono-val" id="tranceTempoVal">4.0 beats/s</span></div>
+                <input type="range" id="tranceTempo" min="1" max="6" step="0.1" value="4" />
+              </div>
+              <div>
+                <div class="control-label"><span>Variation</span><span class="mono-val" id="tranceVariationVal">35%</span></div>
+                <input type="range" id="tranceVariation" min="0" max="1" step="0.01" value="0.35" />
+              </div>
+            </div>
+          </div>
+        </article>
       </section>
     </main>
     <footer class="footer-note">Use headphones at a moderate volume. Do not listen while driving or operating machinery. These sounds are designed to support relaxation, imagery and meditation; they are not a medical treatment.</footer>
@@ -540,15 +580,15 @@
 
   <audio id="bgAudioKeepAlive" src="silence.wav" loop playsinline preload="auto"></audio>
 
-  <script src="binaural-renderer.js?v=6.7.2"></script>
-  <script src="spatial-engine.js?v=6.7.2"></script>
-  <script src="modules-a.js?v=6.7.2"></script>
-  <script src="modules-b.js?v=6.7.2"></script>
-  <script src="audio-engine.js?v=6.7.2"></script>
-  <script src="presets.js?v=6.7.2"></script>
-  <script src="hrtf/index.js?v=6.7.2"></script>
-  <script src="calibration.js?v=6.7.2"></script>
-  <script src="visualizer.js?v=6.7.2"></script>
-  <script src="app.js?v=6.7.2"></script>
+  <script src="binaural-renderer.js?v=6.8"></script>
+  <script src="spatial-engine.js?v=6.8"></script>
+  <script src="modules-a.js?v=6.8"></script>
+  <script src="modules-b.js?v=6.8"></script>
+  <script src="audio-engine.js?v=6.8"></script>
+  <script src="presets.js?v=6.8"></script>
+  <script src="hrtf/index.js?v=6.8"></script>
+  <script src="calibration.js?v=6.8"></script>
+  <script src="visualizer.js?v=6.8"></script>
+  <script src="app.js?v=6.8"></script>
 </body>
 </html>

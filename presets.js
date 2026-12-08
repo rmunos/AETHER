@@ -116,16 +116,27 @@
     },
     shamanic: {
       title: '11. Shamanic drum journey',
-      desc: 'Frame drum and rattle at 4.5 beats / s on either side of you, resonant voices wandering, low pulse.',
-      mechTitle: 'Rhythmic drumming at ≈ 4-4.5 beats per second',
-      mechText: 'Steady drumming in this range is used in many traditions for "journeying". The drum alternates slightly left and right in front of you; the rattle answers from the other side.',
+      desc: 'Frame drum and rattle at 4 beats / s: steady, but never exactly the same. The drum sways in front of you, the rattle circles slowly around you; resonant voices wander far away.',
+      mechTitle: 'Rhythmic drumming at about 4 beats per second',
+      mechText: 'Steady drumming in this range is used in many traditions for journeying (Harner; Maxfield). The pulse never quite repeats: tiny timing shifts as with a human drummer, wandering accents, every stroke slightly different, which keeps the mind from tuning it out while the rhythm carries you.',
       reverbMix: 0.38,
-      spatial: { enabled: true, trajectory: 'sphere', palette: 'choir', count: 2, gain: 0.45, speed: 0.04, distance: 2.4, room: 0.5 },
-      asmr: { enabled: true, palette: 'shamanic', gain: 0.6, proximity: 0.5, rate: 4.5, resonance: 0.55 },
-      sub: { enabled: true, pattern: 'breath', gain: 0.3, freq: 27 }
+      spatial: { enabled: true, trajectory: 'sphere', palette: 'choir', count: 2, gain: 0.35, speed: 0.04, distance: 2.4, room: 0.5 },
+      trance: { enabled: true, instrument: 'drumRattle', gain: 0.6, tempo: 4.0, variation: 0.35 },
+      sub: { enabled: true, pattern: 'breath', gain: 0.25, freq: 27 }
+    },
+    tranceBowls: {
+      title: '12. Trance bowls',
+      desc: 'Singing bowls struck in a slow, almost repeating pattern, two bowls turning around you, a gentle surf.',
+      mechTitle: 'Repetition with small variations',
+      mechText: 'A short pattern of bowl notes repeats at 2 strikes per second with small changes in timing, order and strength, so it is hypnotic without becoming mechanical. All notes belong to one chord on the tonal centre.',
+      reverbMix: 0.45,
+      breath: { inhaleSec: 5, holdIn: 0, exhaleSec: 6, holdOut: 0 },
+      trance: { enabled: true, instrument: 'bowls', gain: 0.55, tempo: 4.0, variation: 0.35 },
+      ganzfeld: { enabled: true, texture: 'surf', gain: 0.25, color: 0.65, sweep: 0.5 },
+      sub: { enabled: true, pattern: 'breath', gain: 0.2, freq: 27 }
     },
     closeUp: {
-      title: '12. Close-up whisper & droplets',
+      title: '13. Close-up whisper & droplets',
       desc: 'A whisper circling close to your head, droplets orbiting at arm\u2019s length.',
       mechTitle: 'Near-field binaural cues',
       mechText: 'Sources close to one ear produce a large level difference between the ears even at low frequencies, which is heard as intimate and very close; many people feel tingles along the scalp.',
@@ -134,7 +145,7 @@
       asmr: { enabled: true, palette: 'whisper', gain: 0.55, proximity: 0.1, rate: 3, resonance: 0.6 }
     },
     locTest: {
-      title: '13. Localisation check',
+      title: '14. Localisation check',
       desc: 'Noise bursts at fixed named points (front, right, behind, left, above, below...). Use it to check what you hear.',
       mechTitle: 'Check what you hear',
       mechText: 'The canvas shows where each burst is rendered. Left/right is easy for everyone; front/back and up/down depend on how well generic ear cues fit your own ears. The app exaggerates these cues (muffled behind and below, stronger left/right).',

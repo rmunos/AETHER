@@ -63,7 +63,8 @@ MIT KEMAR (Gardner & Martin, JASA 1995), free use with citation.
 | 04 | Shepard–Risset | 8 voices exactly one octave apart under a raised-cosine envelope, with thirds and fifths blooming |
 | 05 | Somatic | 24-60 Hz with harmonics: swells with each exhale, slow heartbeat, pulse or steady |
 | 06 | Textures | ocean surf paced by the breath, pink-noise cavern with drifting vowels, rain, wind |
-| 07 | Close-up & ritual | whisper, crackles, ear-to-ear wood taps, frame drum & rattle, overtone chant, rendered in the near field |
+| 07 | Close-up & ritual | whisper, crackles, ear-to-ear wood taps, overtone chant, rendered in the near field |
+| 08 | Trance rhythm | frame drum, drum & rattle or singing bowls at ~4 beats/s; never exactly repetitive (humanised micro-timing, tempo drift, wandering accents, varied strokes) |
 
 Presets (11) and guided sessions (REBAL 20 min, deep relaxation 15 min, expansion 28 min) are in `presets.js`.
 
