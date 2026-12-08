@@ -38,7 +38,7 @@ class ConsciousnessAudioEngine {
         fountainBreaths: 6, spiralBreaths: 6, renderer: 'structural', earModel: null, manualPos: null
       },
       chaos: { enabled: false, palette: 'hybrid', rhythm: 'avalanche', scale: 'pentatonic', gain: 0.55, r: 3.74, rate: 2.6, register: 0.45, morph: 0.6, space3d: true },
-      pac: { enabled: false, gain: 0.45, baseFreq: 216, harmonics: 0.8, theta: 6.0, breath: 0.4 },
+      pac: { enabled: false, gain: 0.45, baseFreq: 216, harmonics: 0.8, theta: 6.0, breath: 0.4, sound: 'monroe' },
       fractal: { enabled: false, gain: 0.4, speed: 0.04, depth: 0.55, center: 216 },
       sub: { enabled: false, gain: 0.45, freq: 27, pattern: 'breath', pulse: 1.0 },
       ganzfeld: { enabled: false, gain: 0.35, texture: 'surf', color: 0.55, sweep: 0.5 },
@@ -150,6 +150,21 @@ class ConsciousnessAudioEngine {
         this.voiceSynth = await window.AetherVoice.create(ctx);
       } catch (e) {
         console.warn('[AETHER] voice synthesis unavailable', e);
+      }
+    }
+    // binaural beats on rich sounds (module 03): frequency shifter and a humming choir
+    this.beatShifter = null;
+    this.humVoice = null;
+    if (this.renderer.workletAvailable) {
+      try {
+        if (window.AetherShifter) this.beatShifter = await window.AetherShifter.create(ctx);
+      } catch (e) {
+        console.warn('[AETHER] beat shifter unavailable', e);
+      }
+      try {
+        if (window.AetherVoice) this.humVoice = await window.AetherVoice.create(ctx);
+      } catch (e) {
+        console.warn('[AETHER] humming voices unavailable', e);
       }
     }
     this.spatialBus = ctx.createGain();

@@ -14,7 +14,7 @@
       reverbMix: 0.3,
       breath: { inhaleSec: 5, holdIn: 0, exhaleSec: 5, holdOut: 0 },
       spatial: { enabled: true, trajectory: 'rebal', rebalMode: 'program', palette: 'breath', count: 2, gain: 0.95, distance: 1.9, turns: 1.25, room: 0.45, innerSwirl: 0, fountainBreaths: 6, spiralBreaths: 6 },
-      pac: { enabled: true, gain: 0.16, harmonics: 0.8, theta: 4.0, breath: 0.7, baseFreq: 216 },
+      pac: { enabled: true, gain: 0.16, harmonics: 0.8, theta: 4.0, breath: 0.7, baseFreq: 216, sound: 'monroe' },
       sub: { enabled: true, pattern: 'breath', gain: 0.24, freq: 27 }
     },
     rebalWaves: {
@@ -25,7 +25,7 @@
       reverbMix: 0.32,
       breath: { inhaleSec: 5, holdIn: 0, exhaleSec: 5, holdOut: 0 },
       spatial: { enabled: true, trajectory: 'rebal', rebalMode: 'program', palette: 'waves', count: 2, gain: 0.95, distance: 1.9, turns: 1.25, room: 0.5, innerSwirl: 0, fountainBreaths: 6, spiralBreaths: 6 },
-      pac: { enabled: true, gain: 0.14, harmonics: 0.8, theta: 4.0, breath: 0.7, baseFreq: 216 },
+      pac: { enabled: true, gain: 0.14, harmonics: 0.8, theta: 4.0, breath: 0.7, baseFreq: 216, sound: 'air' },
       sub: { enabled: true, pattern: 'breath', gain: 0.22, freq: 27 }
     },
     rebalChoir: {
@@ -36,7 +36,7 @@
       reverbMix: 0.42,
       breath: { inhaleSec: 4.5, holdIn: 1, exhaleSec: 6.5, holdOut: 0 },
       spatial: { enabled: true, trajectory: 'rebal', rebalMode: 'spiral', palette: 'choir', count: 2, gain: 0.85, distance: 2.1, turns: 1.5, room: 0.55 },
-      pac: { enabled: true, gain: 0.2, harmonics: 0.8, theta: 5.0, breath: 0.8, baseFreq: 216 },
+      pac: { enabled: true, gain: 0.2, harmonics: 0.8, theta: 5.0, breath: 0.8, baseFreq: 216, sound: 'monroe' },
       sub: { enabled: true, pattern: 'breath', gain: 0.3, freq: 27 }
     },
     rebalHarp: {
@@ -47,7 +47,7 @@
       reverbMix: 0.38,
       breath: { inhaleSec: 5, holdIn: 0, exhaleSec: 5, holdOut: 0 },
       spatial: { enabled: true, trajectory: 'rebal', rebalMode: 'program', palette: 'harp', count: 2, gain: 0.9, distance: 1.9, turns: 1.25, room: 0.45, fountainBreaths: 6, spiralBreaths: 6 },
-      pac: { enabled: true, gain: 0.18, harmonics: 0.8, theta: 4.0, breath: 0.7, baseFreq: 216 },
+      pac: { enabled: true, gain: 0.18, harmonics: 0.8, theta: 4.0, breath: 0.7, baseFreq: 216, sound: 'monroe' },
       sub: { enabled: true, pattern: 'breath', gain: 0.24, freq: 27 }
     },
     surfBowls: {
@@ -72,15 +72,14 @@
       ganzfeld: { enabled: true, texture: 'cavern', gain: 0.25, color: 0.55, sweep: 0.6 }
     },
     lucidTheta: {
-      title: '7. Hypnagogic theta beat',
-      desc: '6 Hz binaural beat (heard only with both earphones), breath streams orbiting at ear level, dark cavern.',
-      mechTitle: 'Theta-range binaural beat',
-      mechText: 'Each ear hears a steady chord; the two chords differ by 6 Hz, a rate in the theta range associated with drowsy, image-rich states, so the beat arises inside your head. Evidence that binaural beats entrain brain rhythms is mixed; treat it as a texture that many people find helpful for letting go.',
-      reverbMix: 0.5,
-      spatial: { enabled: true, trajectory: 'orbit', palette: 'breath', count: 2, gain: 0.55, speed: 0.05, distance: 1.6, room: 0.5 },
-      pac: { enabled: true, gain: 0.6, harmonics: 0.8, theta: 6.0, breath: 0.75, baseFreq: 216 },
-      ganzfeld: { enabled: true, texture: 'cavern', gain: 0.22, color: 0.7, sweep: 0.45 },
-      sub: { enabled: true, pattern: 'breath', gain: 0.35, freq: 27 }
+      title: '7. Theta beat on waves (Monroe style)',
+      desc: '6 Hz binaural beat carried by ocean waves, soft pink noise and tones, as in the Monroe recordings; breath streams orbiting at ear level.',
+      mechTitle: 'A binaural beat on rich sounds',
+      mechText: 'Waves, pink noise and tones play in one ear and, shifted by 6 Hz, in the other, so every part of the sound beats between the ears; each ear alone hears ordinary waves. 6 Hz lies in the theta range associated with drowsy, image-rich states. Evidence that binaural beats entrain brain rhythms is mixed; treat it as a texture that many people find helpful for letting go.',
+      reverbMix: 0.45,
+      spatial: { enabled: true, trajectory: 'orbit', palette: 'breath', count: 2, gain: 0.5, speed: 0.05, distance: 1.6, room: 0.5 },
+      pac: { enabled: true, gain: 0.6, harmonics: 0.8, theta: 6.0, breath: 0.75, baseFreq: 216, sound: 'monroe' },
+      sub: { enabled: true, pattern: 'breath', gain: 0.3, freq: 27 }
     },
     horizon: {
       title: '8. Endless horizon',
@@ -100,7 +99,7 @@
       reverbMix: 0.4,
       breath: { inhaleSec: 5, holdIn: 0, exhaleSec: 7, holdOut: 0 },
       spatial: { enabled: true, trajectory: 'orbit', palette: 'bowl', count: 2, gain: 0.7, speed: 0.04, distance: 1.5, room: 0.45 },
-      pac: { enabled: true, gain: 0.35, harmonics: 0.8, theta: 3.0, breath: 0.85, baseFreq: 216 },
+      pac: { enabled: true, gain: 0.35, harmonics: 0.8, theta: 3.0, breath: 0.85, baseFreq: 216, sound: 'tones' },
       ganzfeld: { enabled: true, texture: 'surf', gain: 0.32, color: 0.75, sweep: 0.5 },
       sub: { enabled: true, pattern: 'heartbeat', gain: 0.6, freq: 30, pulse: 0.85 }
     },
@@ -111,7 +110,7 @@
       mechText: 'A uniform, featureless sound field (usually paired with diffuse light over closed eyes) removes external anchors; after a few minutes many people notice spontaneous imagery.',
       reverbMix: 0.7,
       spatial: { enabled: true, trajectory: 'vertical', palette: 'choir', count: 2, gain: 0.35, speed: 0.03, distance: 2.4, room: 0.65 },
-      pac: { enabled: true, gain: 0.35, harmonics: 0.8, theta: 4.5, breath: 0.6, baseFreq: 216 },
+      pac: { enabled: true, gain: 0.35, harmonics: 0.8, theta: 4.5, breath: 0.6, baseFreq: 216, sound: 'tones' },
       ganzfeld: { enabled: true, texture: 'cavern', gain: 0.7, color: 0.65, sweep: 0.8 }
     },
     shamanic: {

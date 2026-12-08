@@ -59,7 +59,7 @@ MIT KEMAR (Gardner & Martin, JASA 1995), free use with citation.
 | 00 | Breath, tuning, space | breath pacer (in, hold, out, hold in seconds; circle / triangle / square shape with a moving dot), tonal centre (108 Hz default; voices, harp, binaural carrier, body tone, Shepard centre and shimmer follow it), hall reverb with tuned shimmer (3D streams included) |
 | 01 | 3D space & REBAL | REBAL fountain/spiral/balloon, orbit, vertical loop, sphere wander, localisation check, drag-to-place |
 | 02 | Edge of chaos | logistic map + Hénon attractor choose notes, timbres, rhythm and 3D position; motifs mutate before looping |
-| 03 | Binaural beat | four-tone chord per ear (216-540 Hz), every pair beating at the same rate; nothing pulses in one ear alone; breath swell |
+| 03 | Binaural beat | on pure tones (four-tone chord per ear) or on rich sounds (waves, pink noise, breathing, humming, Monroe-style mix) frequency-shifted by -b/2 / +b/2 between the ears; nothing pulses in one ear alone |
 | 04 | Shepard–Risset | endless staircase on the chord notes (root, just third, fifth in every octave) under a raised-cosine envelope; always consonant |
 | 05 | Somatic | 24-60 Hz with harmonics: swells with each exhale, slow heartbeat, pulse or steady |
 | 06 | Textures | ocean surf paced by the breath, pink-noise cavern with drifting vowels, rain, wind |
@@ -80,6 +80,7 @@ presets.js            presets and guided sessions
 audio-engine.js       engine core: buses, limiter, hall + room reverbs, breath clock, module scheduling
 binaural-renderer.js  AudioWorklet structural binaural renderer + browser-HRTF fallback
 voice-synth.js        singing voices (AudioWorklet source-filter model: glottal pulses, formants, choir)
+beat-texture.js       binaural frequency shifter (AudioWorklet): any sound carries the binaural beat
 spatial-engine.js     Module 01: breath clock, REBAL geometry, stream generators
 modules-a.js          Modules 02-04
 modules-b.js          Modules 05-08

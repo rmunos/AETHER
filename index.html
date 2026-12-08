@@ -10,7 +10,7 @@
   <title>AETHER // 3D sound for meditation and expanded states</title>
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
   <link rel="apple-touch-icon" href="icon-512.png" />
-  <link rel="stylesheet" href="styles.css?v=6.9.1" />
+  <link rel="stylesheet" href="styles.css?v=7.0" />
 </head>
 <body>
   <div class="app-shell">
@@ -327,14 +327,25 @@
               <label class="toggle-switch"><input type="checkbox" id="pacEnabled" /><span class="slider"></span></label>
             </div>
           </div>
-          <p class="module-subtitle">Each ear hears a steady chord; the two ears differ by the beat frequency, so the beat exists only in your head, with both earphones in (one earphone alone: a steady tone). Clearest with a carrier of 200-500 Hz.</p>
+          <p class="module-subtitle">The beat can ride on pure tones or on rich sounds: waves, pink noise, breathing or humming play in one ear and, shifted by the beat frequency, in the other, so every part of the sound beats between the ears (Monroe's recordings mixed the beats with pink noise and surf). With one earphone alone there is no beat.</p>
           <div class="control-list">
+            <div class="control-row">
+              <div class="control-label"><span>Sound</span></div>
+              <select id="pacSound" class="select-input">
+                <option value="monroe" selected>Waves, pink noise and tones (Monroe style)</option>
+                <option value="waves">Ocean waves</option>
+                <option value="breath">Breathing</option>
+                <option value="hum">Humming voices</option>
+                <option value="air">Soft pink noise</option>
+                <option value="tones">Pure tones</option>
+              </select>
+            </div>
             <div class="control-row two-col">
               <div>
                 <div class="control-label"><span>Level</span><span class="mono-val" id="pacGainVal">45%</span></div>
                 <input type="range" id="pacGain" min="0" max="1" step="0.01" value="0.45" />
               </div>
-              <div>
+              <div class="pac-carrier">
                 <div class="control-label"><span>Carrier</span><span class="mono-val" id="pacBaseFreqVal">216 Hz</span></div>
                 <input type="range" id="pacBaseFreq" min="100" max="500" step="1" value="216" />
               </div>
@@ -344,7 +355,7 @@
                 <div class="control-label"><span>Beat</span><span class="mono-val" id="pacThetaVal">6.0 Hz θ</span></div>
                 <input type="range" id="pacTheta" min="1" max="14" step="0.1" value="6" />
               </div>
-              <div>
+              <div class="pac-tones">
                 <div class="control-label"><span>Chord richness</span><span class="mono-val" id="pacHarmonicsVal">80%</span></div>
                 <input type="range" id="pacHarmonics" min="0" max="1" step="0.01" value="0.8" />
               </div>
@@ -580,16 +591,17 @@
 
   <audio id="bgAudioKeepAlive" src="silence.wav" loop playsinline preload="auto"></audio>
 
-  <script src="binaural-renderer.js?v=6.9.1"></script>
-  <script src="voice-synth.js?v=6.9.1"></script>
-  <script src="spatial-engine.js?v=6.9.1"></script>
-  <script src="modules-a.js?v=6.9.1"></script>
-  <script src="modules-b.js?v=6.9.1"></script>
-  <script src="audio-engine.js?v=6.9.1"></script>
-  <script src="presets.js?v=6.9.1"></script>
-  <script src="hrtf/index.js?v=6.9.1"></script>
-  <script src="calibration.js?v=6.9.1"></script>
-  <script src="visualizer.js?v=6.9.1"></script>
-  <script src="app.js?v=6.9.1"></script>
+  <script src="binaural-renderer.js?v=7.0"></script>
+  <script src="voice-synth.js?v=7.0"></script>
+  <script src="beat-texture.js?v=7.0"></script>
+  <script src="spatial-engine.js?v=7.0"></script>
+  <script src="modules-a.js?v=7.0"></script>
+  <script src="modules-b.js?v=7.0"></script>
+  <script src="audio-engine.js?v=7.0"></script>
+  <script src="presets.js?v=7.0"></script>
+  <script src="hrtf/index.js?v=7.0"></script>
+  <script src="calibration.js?v=7.0"></script>
+  <script src="visualizer.js?v=7.0"></script>
+  <script src="app.js?v=7.0"></script>
 </body>
 </html>

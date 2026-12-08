@@ -319,6 +319,34 @@
   // The module goes to the dry bus only: a reverb or a stereo panner would mix the ears and make the beat acoustic.
   const BEAT_MULT = [1, 1.5, 2, 2.5];
   const BEAT_WEIGHT = [1, 0.85, 0.7, 0.55];
+  // Rich sounds can carry the beat too (Monroe's recordings mixed the beats with pink noise and surf): ocean waves,
+  // soft pink noise, breathing or humming are mixed in mono and sent through the frequency shifter
+  // (beat-texture.js): left ear -b/2, right ear +b/2, so every component of the sound beats at b between the ears.
+  const PAC_SOUNDS = ['tones', 'waves', 'air', 'breath', 'hum', 'monroe'];
+  const PAC_TRIM = { waves: 3.6, air: 1.8, breath: 3.3, hum: 5.8 }; // loudness about 1 dB below the tones (measured, K-weighted)
+
+  /** mono pink noise (Kellet filter) that loops without a seam */
+  function pinkMono(ctx, seconds) {
+    const len = Math.floor(ctx.sampleRate * seconds);
+    const F = Math.floor(ctx.sampleRate * 0.25);
+    const g = new Float32Array(len + F);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < g.length; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.99765 * b0 + w * 0.099046;
+      b1 = 0.963 * b1 + w * 0.2965164;
+      b2 = 0.57 * b2 + w * 1.0526913;
+      g[i] = (b0 + b1 + b2 + w * 0.1848) * 0.11;
+    }
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = g[i];
+    for (let i = 0; i < F; i++) {
+      const t = i / F;
+      d[i] = g[i] * t + g[len + i] * (1 - t); // the end flows into the start
+    }
+    return buf;
+  }
 
   class BinauralBeatModule {
     constructor(engine) {
@@ -347,13 +375,98 @@
           this.gains[ch].push(g);
         }
       }
+      // ---- rich sounds through the frequency shifter
+      this.shifter = engine.beatShifter || null;
+      this.richIn = ctx.createGain();
+      if (this.shifter) {
+        this.richIn.connect(this.shifter.node);
+        this.shifter.node.connect(this.binBus);
+      } else {
+        this.richIn.connect(this.binBus); // without AudioWorklet the rich sounds play without the beat
+      }
+      const filt = (type, f, q, g) => {
+        const bq = ctx.createBiquadFilter();
+        bq.type = type;
+        bq.frequency.value = f;
+        bq.Q.value = q;
+        if (g !== undefined) bq.gain.value = g;
+        return bq;
+      };
+      const amp = (v) => {
+        const gn = ctx.createGain();
+        gn.gain.value = v;
+        return gn;
+      };
+      this.noise = ctx.createBufferSource();
+      this.noise.buffer = pinkMono(ctx, 10);
+      this.noise.loop = true;
+      // ocean waves: low-passed noise, one gentle wave per breath
+      this.wLP = filt('lowpass', 900, 0.5);
+      this.wG = amp(0);
+      this.noise.connect(this.wLP);
+      this.wLP.connect(this.wG);
+      this.wG.connect(this.richIn);
+      // soft pink noise (the "pink sound" of the Hemi-Sync recordings), slightly warm
+      this.aLP = filt('lowpass', 2800, 0.5);
+      this.aPk = filt('peaking', 380, 0.8, 3);
+      this.aG = amp(0);
+      this.noise.connect(this.aLP);
+      this.aLP.connect(this.aPk);
+      this.aPk.connect(this.aG);
+      this.aG.connect(this.richIn);
+      // breathing: a deep, slow breath with chest and throat resonances
+      this.bF = [filt('bandpass', 320, 1.0), filt('bandpass', 650, 1.4), filt('bandpass', 1150, 1.8)];
+      this.bFG = [amp(1), amp(0.8), amp(0.45)];
+      this.bG = amp(0);
+      this.bF.forEach((f, i) => {
+        this.noise.connect(f);
+        f.connect(this.bFG[i]);
+        this.bFG[i].connect(this.bG);
+      });
+      this.bG.connect(this.richIn);
+      // humming: the singing-voice model (lead, second voice, octave voice) humming an octave below the carrier
+      this.hum = engine.humVoice || null;
+      this.hG = amp(0);
+      if (this.hum) {
+        this.hum.node.connect(this.hG, 0, 0);
+        this.hum.config({ vib: 3, breath: 0.25, effort: 0.15, singers: 3 });
+      }
+      this.hG.connect(this.richIn);
+      this.humOn = false;
+      this.humOffT = 0;
+      this.noise.start();
       this._retune(true);
+    }
+
+    _sound() {
+      return PAC_SOUNDS.includes(this.p.sound) ? this.p.sound : 'monroe';
+    }
+
+    /** the humming choir runs only while it is heard (switched off 0.8 s after it fades) */
+    _humTick(now) {
+      if (!this.hum) return;
+      const want = !!(this.p.enabled && this._sound() === 'hum');
+      if (want) {
+        this.humOffT = 0;
+        if (!this.humOn) {
+          this.humOn = true;
+          this.hum.setActive([true, false, false, false]);
+        }
+      } else if (this.humOn) {
+        if (!this.humOffT) this.humOffT = now + 0.8;
+        else if (now >= this.humOffT) {
+          this.humOn = false;
+          this.humOffT = 0;
+          this.hum.setActive([false, false, false, false]);
+        }
+      }
     }
 
     _retune(immediate) {
       const now = this.ctx.currentTime;
       const tc = immediate ? 0.001 : 0.05;
       const c = this.p.baseFreq || 2 * this.engine.params.root;
+      if (this.hum) this.hum.f0[0].setTargetAtTime(clamp(c / 2, 70, 250), now, tc);
       const half = (this.p.theta || 6) / 2;
       const h = clamp(this.p.harmonics !== undefined ? this.p.harmonics : 0.8, 0, 1);
       const w = BEAT_WEIGHT.map((x, k) => (k === 0 ? x : x * h));
@@ -379,14 +492,48 @@
       const tel = this.engine.telemetry;
       tel.gammaEnvelope = 0;
       tel.pacIndex = 0;
+      this._humTick(now);
       if (!p.enabled) return;
-      // breath swell: the same slow level change in both ears, at the breath rate (far below the beat)
+      const snd = this._sound();
+      const layered = snd === 'monroe';
       const lung = b ? b.lung : 0.5;
+      const stage = b ? b.stage : 'exhale';
+      const bp = b ? b.p : 0.5;
       const bd = clamp(p.breath || 0, 0, 1);
-      const swell = 1 - bd * 0.25 + bd * 0.25 * lung;
       const tc = isBg ? 0.06 : 0.03;
+      const T = (prm, v, t = 0.12) => prm.setTargetAtTime(v, now, t);
+      if (this.shifter) T(this.shifter.beat, clamp(p.theta || 6, 0.5, 30), 0.05);
+      // pure tones; breath swell: the same slow level change in both ears, at the breath rate (far below the beat)
+      const toneLvl = snd === 'tones' ? 1 : layered ? 0.5 : 0;
+      const swell = (1 - bd * 0.25 + bd * 0.25 * lung) * toneLvl;
       this.swell[0].gain.setTargetAtTime(swell, now, tc);
       this.swell[1].gain.setTargetAtTime(swell, now, tc);
+      // ocean waves: the wave builds on the inhale, rolls over softly and washes out on the exhale
+      const sm = (e0, e1, v) => { const u = clamp((v - e0) / (e1 - e0), 0, 1); return u * u * (3 - 2 * u); };
+      let h;
+      if (stage === 'inhale') h = 0.2 + 0.5 * sm(0, 1, bp);
+      else if (stage === 'holdIn') h = 0.7;
+      else if (stage === 'exhale') h = bp < 0.3 ? 0.7 + 0.3 * sm(0, 0.3, bp) : 0.2 + 0.8 * (1 - sm(0.3, 1, bp));
+      else h = 0.2;
+      const wLvl = snd === 'waves' ? 1 : layered ? 0.8 : 0;
+      T(this.wG.gain, wLvl * PAC_TRIM.waves * (0.3 + 0.55 * h));
+      T(this.wLP.frequency, 500 + 1500 * Math.pow(h, 1.5));
+      // soft pink noise: steady, breathing slightly
+      const aLvl = snd === 'air' ? 1 : layered ? 0.4 : 0;
+      T(this.aG.gain, aLvl * PAC_TRIM.air * (1 - bd * 0.2 + bd * 0.2 * lung));
+      // breathing: a deep "haa" on the exhale, a softer, higher "hhh" on the inhale
+      let be;
+      if (stage === 'inhale') be = 0.35 + 0.5 * Math.sin(Math.PI * bp);
+      else if (stage === 'exhale') be = 0.4 + 0.6 * Math.sin(Math.PI * Math.min(1, bp * 1.15));
+      else be = 0.08;
+      const ih = stage === 'inhale';
+      T(this.bG.gain, (snd === 'breath' ? 1 : 0) * PAC_TRIM.breath * be, 0.1);
+      T(this.bF[0].frequency, ih ? 420 : 320);
+      T(this.bF[1].frequency, ih ? 900 : 650);
+      T(this.bF[2].frequency, ih ? 1700 : 1150);
+      // humming: swells through the exhale, softer while breathing in (the singers breathe in turn)
+      T(this.hG.gain, (snd === 'hum' ? 1 : 0) * PAC_TRIM.hum * (0.45 + 0.55 * (1 - lung)), 0.15);
+      if (this.hum && this.humOn) this.hum.vowel[0].setTargetAtTime(0.05 + 0.6 * (1 - lung), now, 0.2);
       tel.thetaPhase = (elapsed * p.theta * TAU) % TAU;
     }
   }

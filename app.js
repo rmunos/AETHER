@@ -50,7 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
   ];
   const SELECTS = [
     ['spatialTrajectory', 'spatial', 'trajectory'], ['spatialRebalMode', 'spatial', 'rebalMode'], ['spatialFlow', 'spatial', 'flow'],
-    ['spatialPalette', 'spatial', 'palette'], ['spatialRenderer', 'spatial', 'renderer'],
+    ['spatialPalette', 'spatial', 'palette'], ['spatialRenderer', 'spatial', 'renderer'], ['pacSound', 'pac', 'sound'],
     ['chaosPalette', 'chaos', 'palette'], ['chaosRhythm', 'chaos', 'rhythm'], ['chaosScale', 'chaos', 'scale'],
     ['subPattern', 'sub', 'pattern'], ['ganzfeldTexture', 'ganzfeld', 'texture'], ['asmrPalette', 'asmr', 'palette'], ['tranceInstrument', 'trance', 'instrument']
   ];
@@ -86,6 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!engine.params[mod].enabled) setEnabled(mod, true);
       setParam(mod, key, el.value);
       if (mod === 'spatial') { updateSpatialVisibility(); updateRendererUI(); }
+      if (mod === 'pac') updatePacVisibility();
       cancelJourneyOnManual();
     });
   });
@@ -232,6 +233,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('masterGain').value = engine.params.masterGain;
     $('masterGainVal').textContent = pct(engine.params.masterGain);
     updateSpatialVisibility();
+    updatePacVisibility();
   }
 
   function earModelName(id) {
@@ -277,6 +279,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (traj !== 'manual') hud.textContent = '';
     document.querySelectorAll('.rebal-only').forEach((el) => { el.style.display = traj === 'rebal' ? '' : 'none'; });
     document.querySelectorAll('.free-only').forEach((el) => { el.style.display = ['orbit', 'vertical', 'sphere'].includes(traj) ? '' : 'none'; });
+  }
+
+  /** module 03: the carrier sets the tones and the humming pitch; chord richness only matters for the tones */
+  function updatePacVisibility() {
+    const s = engine.params.pac.sound || 'monroe';
+    document.querySelectorAll('.pac-carrier').forEach((el) => { el.style.visibility = ['tones', 'monroe', 'hum'].includes(s) ? '' : 'hidden'; });
+    document.querySelectorAll('.pac-tones').forEach((el) => { el.style.visibility = ['tones', 'monroe'].includes(s) ? '' : 'hidden'; });
   }
 
   // ------------------------------------------------------------------ presets & morphing

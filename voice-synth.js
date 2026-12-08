@@ -341,7 +341,8 @@
         const src = '(' + aetherVoiceWorklet.toString() + ')();';
         AetherVoice._url = URL.createObjectURL(new Blob([src], { type: 'application/javascript' }));
       }
-      await ctx.audioWorklet.addModule(AetherVoice._url);
+      if (!ctx.__aetherVoiceLoaded) ctx.__aetherVoiceLoaded = ctx.audioWorklet.addModule(AetherVoice._url);
+      await ctx.__aetherVoiceLoaded;
       const node = new AudioWorkletNode(ctx, 'aether-voice', {
         numberOfInputs: 0,
         numberOfOutputs: 4,
