@@ -24,12 +24,12 @@ around you and coiling back up inside you.*
 * **Guided pattern**: 6 fountain breaths → 6 spiral breaths → balloon. Breath rate, inhale share and holds are
   adjustable and shared by every module.
 
-Default sound: four streams, one per direction, each with its own sound so they can be told apart and followed:
-breath in front, water on the right, a hummed voice behind, harp on the left. Sounds keep the same pitch wherever they
-are, so only their position moves. Alternatives use one kind of sound with a fixed detail per direction: breath (vowel
-colour), water waves (wash, bubbling, deep surf, spray), choir, harp and bowls (a chord note each); water drops, soft
-chimes. The inhale rises about 35 cm in front of the body (a rise along the body axis is straight below the ears and
-cannot be heard) and the fountain leans slightly forward.
+Default sound: two streams, left and right, of one chosen type (air, water, voice or harp), the left one lower and
+the right one higher so they can be told apart (air "hoo" / "hee", deep / bright water, voices a fifth apart, harp an
+octave apart). Sounds keep the same pitch wherever they are, so only their position moves. Also water drops, warm
+bowls, soft chimes. The inhale climbs straight up the body axis through the body and the head (outside and below you at the
+soles, moving inside as it rises) and the fountain leaves the crown straight up. Flow direction "down" reverses the
+loop (in at the crown and down through the body on the inhale, up around the body on the exhale).
 
 ## 3D rendering (`binaural-renderer.js`, `calibration.js`, `hrtf/`)
 
@@ -42,10 +42,11 @@ Front/back and up/down depend on the listener's own ears, so the app also ships 
 (MIT KEMAR and six HUTUBS listeners chosen to cover the spread of 93 measured people) and a 4-minute
 **calibration**: a knock-out tournament of A/B duels (bursts in front, above, behind, below), then a 16-sound blind
 test. The chosen model replaces the modelled head shadow and pinna cues in the same AudioWorklet (minimum-phase FIRs
-rebuilt in the browser, interpolated on a 10° grid). Without a calibration the app uses HUTUBS listener A (the
+rebuilt in the browser, interpolated on a 10° grid). The calibration is not needed for the REBAL effect and is
+hidden from the page (open `index.html#calibrate` to use it; a saved result applies only there). The app uses HUTUBS listener A (the
 medoid of the largest group). The browser's own HRTF panner remains available for comparison.
 
-**3D intensity** (default 60 %) adds the tricks of "8D audio" on top of either renderer: up to 18 dB of extra
+**3D intensity** (fixed at 100 %, no control) adds the tricks of "8D audio" on top of either renderer: up to 18 dB of extra
 broadband level difference between the ears, sounds behind and below muffled, sounds above brighter.
 
 Ear-model data: HUTUBS, TU Berlin, CC BY 4.0 (Brinkmann et al., JAES 2019, doi:10.14279/depositonce-8487);

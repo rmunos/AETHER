@@ -12,8 +12,14 @@
   // colours of the four sounds (palette "four sounds")
   const KIND_HUES = { breath: '226, 232, 240', water: '56, 189, 248', voice: '251, 191, 36', harp: '167, 139, 250' };
   const WORLD = { left: -2.5, right: 2.5, top: 1.75, bottom: -2.3 };
+  const STAGE_TEXT_DOWN = {
+    inhale: 'INHALE ▼  energy flows in at the crown, straight down through the head and the body to the soles',
+    holdIn: 'HOLD  resting at the soles',
+    exhale: 'EXHALE ▲  out of the soles, up around you, over the top and in at the crown',
+    holdOut: 'HOLD  the energy fills the head'
+  };
   const STAGE_TEXT = {
-    inhale: 'INHALE ▲  energy rises from the soles up the front of the body into the head',
+    inhale: 'INHALE ▲  energy climbs straight up through the body and the head',
     holdIn: 'HOLD  the energy fills the head',
     exhale: 'EXHALE ▼  fountain out of the crown, over and down around you, into the soles',
     holdOut: 'HOLD  resting at the soles'
@@ -112,8 +118,9 @@
           if (li === 1) {
             [0.22, 0.5, 0.78].forEach((u) => {
               const i = Math.floor(u * (meridian.length - 2));
-              const a = toScr(v, side * meridian[i].r, meridian[i].y);
-              const b = toScr(v, side * meridian[i + 1].r, meridian[i + 1].y);
+              const down = engine.params.spatial.flow === 'down';
+              const a = toScr(v, side * meridian[down ? i + 1 : i].r, meridian[down ? i + 1 : i].y);
+              const b = toScr(v, side * meridian[down ? i : i + 1].r, meridian[down ? i : i + 1].y);
               const ang = Math.atan2(b.y - a.y, b.x - a.x);
               g.fillStyle = `rgba(167, 139, 250, ${outerActive ? 0.85 : 0.45})`;
               g.beginPath();
@@ -126,7 +133,7 @@
           }
         });
       });
-      // inhale path: up the front of the body (side view), with the optional sway (back view)
+      // inhale path: straight up the body axis (with the optional swirl around it)
       const G = global.Spatial3DModule && global.Spatial3DModule.geometry;
       const swirl = engine.params.spatial.innerSwirl || 0;
       g.strokeStyle = stage === 'inhale' ? 'rgba(251, 191, 36, 0.75)' : 'rgba(251, 191, 36, 0.25)';
@@ -135,7 +142,8 @@
       for (let i = 0; i <= 40; i++) {
         const p = i / 40;
         const yy = G ? G.inhaleY(p) : -1.62 + 1.75 * p;
-        const a = G ? (isSide ? G.inhaleOffset(p) : G.inhaleSway(p, swirl)) : 0;
+        const sw = G ? G.inhaleSwirl(p, swirl, 0) : { x: 0, z: 0 };
+        const a = isSide ? -sw.z : sw.x;
         const q = toScr(v, a, yy);
         if (i) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y);
       }
@@ -238,7 +246,7 @@
       g.textAlign = 'center';
       g.font = '11px "JetBrains Mono", monospace';
       let text = disp.label || '';
-      if (isRebal && disp.stage) text = `${disp.label}  ·  ${STAGE_TEXT[disp.stage] || ''}`;
+      if (isRebal && disp.stage) text = `${disp.label}  ·  ${(params.flow === 'down' ? STAGE_TEXT_DOWN : STAGE_TEXT)[disp.stage] || ''}`;
       g.fillStyle = disp.stage === 'inhale' ? 'rgba(251, 191, 36, 0.95)' : 'rgba(196, 181, 253, 0.95)';
       g.fillText(text, w / 2, h - 10);
       if (params.trajectory === 'test' && disp.label) {

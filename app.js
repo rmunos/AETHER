@@ -18,16 +18,9 @@ document.addEventListener('DOMContentLoaded', () => {
     ['breathHoldIn', 'breath', 'holdIn', (v) => `${v.toFixed(1)} s`],
     ['breathHoldOut', 'breath', 'holdOut', (v) => `${v.toFixed(1)} s`],
     ['reverbMix', 'global', 'reverbMix', pct],
-    ['spatialCount', 'spatial', 'count', (v) => `${Math.round(v)}`],
     ['spatialGain', 'spatial', 'gain', pct],
-    ['spatialDistance', 'spatial', 'distance', (v) => `${v.toFixed(1)} m`],
-    ['spatialTurns', 'spatial', 'turns', (v) => v.toFixed(2)],
     ['spatialStageBreaths', 'spatial', 'fountainBreaths', (v) => `${Math.round(v)}`],
     ['spatialSpeed', 'spatial', 'speed', (v) => `${v.toFixed(2)} Hz`],
-    ['spatialInnerSwirl', 'spatial', 'innerSwirl', pct],
-    ['spatialIntensity', 'spatial', 'intensity', (v) => (v < 0.03 ? 'natural' : `${Math.round(v * 100)}%`)],
-    ['spatialRoom', 'spatial', 'room', pct],
-    ['spatialCue', 'spatial', 'cue', (v) => v.toFixed(2)],
     ['chaosGain', 'chaos', 'gain', pct],
     ['chaosR', 'chaos', 'r', (v) => `${v.toFixed(2)} (${v < 3.45 ? 'periodic' : v < 3.83 ? 'edge' : 'chaotic'})`],
     ['chaosRate', 'chaos', 'rate', (v) => v.toFixed(1)],
@@ -57,7 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ['asmrResonance', 'asmr', 'resonance', pct]
   ];
   const SELECTS = [
-    ['spatialTrajectory', 'spatial', 'trajectory'], ['spatialRebalMode', 'spatial', 'rebalMode'],
+    ['spatialTrajectory', 'spatial', 'trajectory'], ['spatialRebalMode', 'spatial', 'rebalMode'], ['spatialFlow', 'spatial', 'flow'],
     ['spatialPalette', 'spatial', 'palette'], ['spatialRenderer', 'spatial', 'renderer'],
     ['chaosPalette', 'chaos', 'palette'], ['chaosRhythm', 'chaos', 'rhythm'], ['chaosScale', 'chaos', 'scale'],
     ['subPattern', 'sub', 'pattern'], ['ganzfeldTexture', 'ganzfeld', 'texture'], ['asmrPalette', 'asmr', 'palette']
@@ -216,7 +209,7 @@ document.addEventListener('DOMContentLoaded', () => {
       scale('fractal', 'center', 65, 528);
     }
     // listening setup chosen by the listener (renderer, ear model, cue strength) is not part of a preset
-    ['renderer', 'earModel', 'cue', 'intensity'].forEach((k) => { cfg.spatial[k] = engine.params.spatial[k]; });
+    ['renderer', 'earModel', 'cue', 'intensity', 'flow'].forEach((k) => { cfg.spatial[k] = engine.params.spatial[k]; });
     return cfg;
   }
 
@@ -471,7 +464,8 @@ document.addEventListener('DOMContentLoaded', () => {
         earApplied = true;
         // the listener's calibrated choice, otherwise a measured ear model (the HUTUBS listener that represents
         // the largest group of the 93 measured people): measured ears externalise better than the modelled head
-        const saved = window.AetherCalibration.loadSaved();
+        // default ear model for everyone; a saved calibration is used only on index.html#calibrate
+        const saved = location.hash === '#calibrate' ? window.AetherCalibration.loadSaved() : null;
         const fallback = (window.AETHER_HRTF_INDEX || []).find((m) => /^hutubs-/.test(m.id));
         const id = saved ? saved.id : fallback ? fallback.id : null;
         if (id) applyEarModel(id);
@@ -509,6 +503,8 @@ document.addEventListener('DOMContentLoaded', () => {
     restoreRenderer
   });
   $('calOpen').addEventListener('click', () => { cancelJourneyOnManual(); calibration.open(); });
+  // ear-model choice and calibration are not needed for the REBAL effect: shown only with index.html#calibrate
+  if (location.hash === '#calibrate') $('advanced3d').style.display = '';
 
   // ------------------------------------------------------------------ canvas
   const canvas = $('neuroCanvas');

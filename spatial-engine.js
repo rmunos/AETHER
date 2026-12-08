@@ -13,10 +13,12 @@
  *    through the bottoms of your feet. Then shift the flow pattern into a spiral, winding the energy down
  *    around you and coiling it back up inside you."
  *
- *   inhale  : the energy rises from the soles up the front of the body (about 35 cm in front of it, so that the
- *             ears hear it climb from below to the face) and enters the head;
- *   exhale  : it leaves the crown upwards (fountain, leaning slightly forward), arcs over, flows down around the
- *             body on the outside of an apple-shaped torus, curls under the feet and re-enters through the soles;
+ *   inhale  : the energy climbs straight up the body axis, from the soles through the body and the head: it
+ *             starts below you, comes closer and moves inside (interior weight rising with height);
+ *   exhale  : it leaves the crown straight upwards (fountain), arcs over, flows down around the body on the
+ *             outside of an apple-shaped torus, curls under the feet and re-enters through the soles;
+ *   flow 'down' reverses the loop: in at the crown and straight down through the body on the inhale, out of the
+ *             soles and up around the body, over the top and back in at the crown on the exhale;
  *   spiral  : same torus, but the outer flow winds around you and the inner flow coils back up;
  *   balloon : the streams keep circulating around the torus with staggered phases (the sustained field).
  */
@@ -64,38 +66,40 @@
   // direction cues do the work. Pitched palettes hold fixed chord notes, harmonics of (tonal centre / 2):
   // stream k plays CHORD[k] (2 streams = root + fifth, 4 = a major chord).
   const CHORD = [4, 6, 5, 8, 3, 2];
-  const HARP_NOTES = [4, 5, 6, 8, 10, 12];
   const CHIME_NOTES = [4, 5, 6, 8, 10, 12];
 
-  // Each stream has a direction (0 front, 1 right, 2 back, 3 left: the cardinal direction it flows down on) and a
-  // sound tied to it, so the four streams can be told apart and followed. Palette 'quad' (default) gives each
-  // direction its own kind of sound; the single-sound palettes vary a fixed detail per direction.
+  // Each stream has a direction (0 front, 1 right, 2 back, 3 left: the side it flows down on). All streams use the
+  // chosen type of sound, at a different frequency per side so they can be told apart: with the default two
+  // streams, the left one is lower and the right one higher.
   const DIR_NAMES = ['front', 'right', 'back', 'left'];
-  const QUAD_KINDS = ['breath', 'waves', 'voice', 'harp'];
-  const QUAD_LABELS = ['breath', 'water', 'voice', 'harp'];
-  const QUAD_TRIM = { breath: 1.0, waves: 1.0, voice: 1.0, harp: 1.0 }; // loudness match between the four kinds (measured: within 1 dB)
+  // the lower and the higher sound swap sides every breath (when the streams meet on the body axis)
+  const MIRROR = [2, 3, 0, 1];
   // Level trims per palette after the v6.5 reverb calibration (until v6.4 an over-loud room reverb carried the level)
-  const PALETTE_TRIM = { quad: 1.5, breath: 1.5, waves: 1.68, choir: 1.41, harp: 3.2, water: 9.0, bowl: 2.0, chimes: 7.8 };
+  const PALETTE_TRIM = { breath: 2.4, waves: 2.1, choir: 1.2, harp: 3.2, water: 9.0, bowl: 2.0, chimes: 7.8 };
   const TEST_TRIM = 3.3;
-  const DIR_NOTE = [4, 6, 3, 5]; // chord note per direction (harmonics of root/2): front 2x, right 3x, back 1.5x, left 2.5x root
-  const BREATH_VOWEL = [[0, 0], [-260, 900], [-250, -420], [-120, 500]]; // F1/F2 offsets: "haa", "hee", "hoo", "heh"
+  // voice / bowl note per side (harmonics of root/2): left 2x root, right 3x root (a fifth higher), front 2.5x, back 1.5x
+  const DIR_NOTE = [5, 6, 3, 4];
+  // harp: notes of the major chord on root, in a register per side (left = root octave, right = one octave higher)
+  const HARP_CHORD = [2, 2.5, 3];
+  const HARP_REG = [1.5, 2, 0.75, 1];
+  // air: vowel colour (F1/F2 offsets, Hz) and air-band shift per side: left "hoo" (darker), right "hee" (brighter)
+  const BREATH_VOWEL = [[0, 0], [-260, 900], [-150, -250], [-250, -420]];
+  const AIR_SHIFT = [1, 1.25, 0.9, 0.8];
+  // water: brightness and foam per side: left deep, right bright and bubbling
   const WAVE_VARIANT = [
     { cut: 1.0, foam: 0.7 }, // front: smooth wash
-    { cut: 1.5, foam: 1.6 }, // right: bubbling
+    { cut: 1.5, foam: 1.6 }, // right: bright, bubbling
     { cut: 0.5, foam: 0.35 }, // back: deep surf
-    { cut: 1.25, foam: 2.4 } // left: spray
+    { cut: 0.6, foam: 0.5 } // left: deep
   ];
 
-  // REBAL inhale path in front of the body and forward lean of the fountain jet (metres)
-  const INHALE_FWD = 0.36;
-  const INHALE_SWAY = 0.22; // lateral sway amplitude for innerSwirl = 1
-  const SPIRAL_COIL = 0.34; // radius of the rising coil in the spiral pattern
-  const JET_LEAN = 0.25;
+  // optional swirl around the body axis during the inhale (radius in metres for innerSwirl = 1; default 0: straight)
+  const INNER_SWIRL_R = 0.12;
 
-  const PALETTES = ['quad', 'breath', 'waves', 'choir', 'harp', 'water', 'bowl', 'chimes'];
+  const PALETTES = ['breath', 'waves', 'choir', 'harp', 'water', 'bowl', 'chimes'];
   const TRAJECTORIES = ['rebal', 'orbit', 'vertical', 'sphere', 'test', 'manual'];
   const REBAL_MODES = ['program', 'fountain', 'spiral', 'balloon'];
-  const PALETTE_ALIASES = { four: 'quad', directions: 'quad', energy: 'breath', rebal: 'breath', drops: 'water', water_drops: 'water', wave: 'waves', surf: 'waves', whisper: 'breath', crackle: 'chimes', tapping: 'chimes' };
+  const PALETTE_ALIASES = { quad: 'breath', four: 'breath', air: 'breath', voice: 'choir', energy: 'breath', rebal: 'breath', drops: 'water', water_drops: 'water', wave: 'waves', surf: 'waves', whisper: 'breath', crackle: 'chimes', tapping: 'chimes' };
   const TRAJECTORY_ALIASES = { orbit8d: 'orbit', circle: 'orbit', zenith_arch: 'vertical', helix3d: 'sphere', infinity: 'sphere', mixed: 'sphere' };
 
   const TEST_POINTS = [
@@ -242,26 +246,21 @@
   function exhaleInterior(s) {
     return 1 - smooth(0.0, 0.16, s) + 0.06 * smooth(0.9, 1.0, s);
   }
-  /** interior weight during the inhale: outside (localisable) until the energy enters the head */
-  function inhaleInterior(p) {
-    return 0.06 + 0.94 * smooth(0.8, 0.97, p);
-  }
-  /** envelope of the excursion away from the body axis during the inhale (0 at the soles and at the crown) */
-  function inhaleEnv(p) {
-    return smooth(0, 0.14, p) * (1 - smooth(0.78, 1.0, p));
-  }
   function inhaleY(p) {
     return Y_FEET + (Y_CROWN - Y_FEET) * (p * p * (3 - 2 * p));
   }
-  function inhaleOffset(p) {
-    return INHALE_FWD * inhaleEnv(p);
+  /**
+   * interior weight during the inhale, by height: outside and below you at the soles, moving inside as the energy
+   * climbs through the body (about half inside at the belly), fully inside from the neck up
+   */
+  function inhaleInterior(p) {
+    return 0.06 + 0.94 * smooth(-1.3, -0.25, inhaleY(p));
   }
-  function inhaleSway(p, swirl) {
-    return INHALE_SWAY * swirl * Math.sin(TAU * 1.25 * p) * inhaleEnv(p);
-  }
-  /** common forward lean of the fountain jet (all streams), metres in front of the body axis */
-  function jetLean(s) {
-    return JET_LEAN * smooth(0.02, 0.16, s) * (1 - smooth(0.3, 0.55, s));
+  /** optional swirl around the body axis (0 at the soles and at the crown); returns { x, z } */
+  function inhaleSwirl(p, swirl, az0) {
+    const r = INNER_SWIRL_R * (swirl || 0) * smooth(0, 0.14, p) * (1 - smooth(0.85, 1.0, p));
+    const az = (az0 || 0) + 1.5 * TAU * p;
+    return { x: r * Math.sin(az), z: -r * Math.cos(az) };
   }
 
   /** fraction of the spiral winding done at exhale progress s: trapezoidal angular speed (gentle start/stop) */
@@ -292,14 +291,15 @@
     const n = opts.n;
     let az0 = baseAzimuth(k, n, st.cycle) + (opts.rotate || 0);
     const turns = opts.turns || 0;
+    const down = opts.flow === 'down';
     const out = { x: 0, y: 0, z: 0, w: 0, path: 'core', s: 0 };
     if (st.stage === 'exhale') {
-      const s = st.p;
+      const s = down ? 1 - st.p : st.p; // position along the outer path (0 = crown, 1 = soles)
       const m = meridianAt(s, L);
-      let az = az0 + (opts.twist || 0) * TAU * s;
-      if (mode === 'spiral') az += turns * TAU * windFrac(s);
+      let az = az0 + (opts.twist || 0) * TAU * st.p;
+      if (mode === 'spiral') az += turns * TAU * windFrac(st.p);
       out.x = m.r * Math.sin(az);
-      out.z = -m.r * Math.cos(az) - jetLean(s); // a slight forward lean: directly overhead is ambiguous to the ear
+      out.z = -m.r * Math.cos(az);
       out.y = m.y;
       out.w = exhaleInterior(s);
       out.path = 'outer';
@@ -308,29 +308,22 @@
       return out;
     }
     if (st.stage === 'inhale') {
-      // On the body axis every point below the head is straight down from the ears (elevation -90 deg), so a
-      // rise along the spine cannot be heard. The energy therefore rises a little in front of the body, sweeping
-      // from below (-85 deg) to the face (~0 deg), then enters the head.
-      const p = st.p;
-      const y = inhaleY(p);
-      let az = az0;
-      if (mode === 'spiral') {
-        const r = SPIRAL_COIL * inhaleEnv(p);
-        az = az0 + turns * TAU + 1.5 * TAU * p; // keeps turning the same way, coiling up around the body
-        out.x = r * Math.sin(az);
-        out.z = -r * Math.cos(az);
-      } else {
-        out.x = inhaleSway(p, opts.innerSwirl || 0);
-        out.z = -inhaleOffset(p);
-      }
-      out.y = y;
+      // Straight up the body axis, through the body and the head. Every point of the axis below the head is
+      // straight below the ears, so the rise is carried by distance (closer, louder), by the interior weight
+      // (outside below you, then inside) and by the tone colour of "below" fading as the energy moves inside.
+      const p = down ? 1 - st.p : st.p; // height along the axis (0 = soles, 1 = crown)
+      const az = mode === 'spiral' ? az0 + turns * TAU : az0;
+      const q = inhaleSwirl(p, opts.innerSwirl, az);
+      out.x = q.x;
+      out.z = q.z;
+      out.y = inhaleY(p);
       out.w = inhaleInterior(p);
       out.path = 'core';
       out.s = p;
       out.az = az;
       return out;
     }
-    if (st.stage === 'holdIn') {
+    if ((st.stage === 'holdIn') !== down) { // energy in the head: after the inhale (up) or after the exhale (down)
       const a = az0 + TAU * 0.6 * st.p;
       out.x = 0.05 * Math.sin(a);
       out.z = -0.05 * Math.cos(a);
@@ -386,7 +379,7 @@
       if (TRAJECTORY_ALIASES[p.trajectory]) p.trajectory = TRAJECTORY_ALIASES[p.trajectory];
       if (!TRAJECTORIES.includes(p.trajectory)) p.trajectory = 'rebal';
       if (!REBAL_MODES.includes(p.rebalMode)) p.rebalMode = 'program';
-      p.count = clamp(Math.round(p.count || 4), 1, MAX_STREAMS);
+      p.count = clamp(Math.round(p.count || 2), 1, MAX_STREAMS);
       p.gain = clamp(p.gain !== undefined ? p.gain : 0.8, 0, 1.5);
       p.speed = clamp(p.speed !== undefined ? p.speed : 0.08, 0.01, 0.6);
       p.distance = clamp(p.distance !== undefined ? p.distance : 1.9, 0.6, 3.5);
@@ -394,8 +387,9 @@
       p.cue = clamp(p.cue !== undefined ? p.cue : 1, 0, 2);
       p.turns = clamp(p.turns !== undefined ? p.turns : 1.25, 0, 3);
       p.twist = clamp(p.twist || 0, -1, 1);
-      p.innerSwirl = clamp(p.innerSwirl !== undefined ? p.innerSwirl : 0.5, 0, 1);
-      p.intensity = clamp(p.intensity !== undefined ? p.intensity : 0.6, 0, 1);
+      p.innerSwirl = clamp(p.innerSwirl !== undefined ? p.innerSwirl : 0, 0, 1);
+      p.intensity = clamp(p.intensity !== undefined ? p.intensity : 1.0, 0, 1);
+      p.flow = p.flow === 'down' ? 'down' : 'up';
       p.fountainBreaths = clamp(Math.round(p.fountainBreaths || 6), 1, 40);
       p.spiralBreaths = clamp(Math.round(p.spiralBreaths || 6), 1, 40);
       if (!['structural', 'measured', 'hrtf'].includes(p.renderer)) p.renderer = 'structural';
@@ -482,7 +476,7 @@
     // ---------------------------------------------------------------- per-stream generator graph
     _buildStream(k) {
       const ctx = this.ctx;
-      const s = { k, nextGrain: 0, lastPos: { x: 0, y: 0, z: -1.5, w: 0 }, ih: 0, dir: k % 4, dirTuned: -1 };
+      const s = { k, nextGrain: 0, lastPos: { x: 0, y: 0, z: -1.5, w: 0 }, ih: 0, dir: k % 4, tone: k % 4, toneTuned: -1 };
       s.out = ctx.createGain();
       s.out.gain.value = 0;
       s.out.connect(this.renderer.input(this.slots[k]));
@@ -594,9 +588,9 @@
       return this.engine.params.root || 108;
     }
 
-    /** fixed chord note of a stream, set by its direction */
+    /** chord note of a stream, set by its tone (its side, swapped every other breath) */
     _note(s) {
-      return (this._root() / 2) * DIR_NOTE[(s && s.dir) || 0];
+      return (this._root() / 2) * DIR_NOTE[(s && s.tone) || 0];
     }
 
     /** direction of stream k: the cardinal direction it flows down on (REBAL), or a fixed order otherwise */
@@ -606,20 +600,19 @@
       return ((Math.round(az / (Math.PI / 2)) % 4) + 4) % 4;
     }
 
-    /** the kind of sound a stream makes */
-    _kind(s) {
-      const pal = this.params.palette;
-      return pal === 'quad' ? QUAD_KINDS[s.dir || 0] : pal;
+    /** the kind of sound a stream makes (the same for every stream) */
+    _kind() {
+      return this.params.palette;
     }
 
     _tuneVoices(s, immediate) {
       const now = this.ctx.currentTime;
-      const vib = this._kind(s) === 'choir' || this._kind(s) === 'voice' ? 9 : 4;
+      const vib = this._kind() === 'choir' ? 9 : 4;
       s.voices.forEach(({ o, depth }) => {
         o.frequency.setTargetAtTime(this._note(s), now, immediate ? 0.001 : 0.08);
         depth.gain.setTargetAtTime(vib, now, immediate ? 0.001 : 0.1);
       });
-      s.dirTuned = s.dir;
+      s.toneTuned = s.tone;
     }
 
     _applyPalette(initial) {
@@ -676,7 +669,7 @@
             rotate = 0.07 * TAU * phase; // slow drift of the whole field
           }
           const pos = rebalPosition(st, k, rs.mode === 'balloon' ? 'fountain' : rs.mode, {
-            L, n, turns: p.turns, twist: p.twist, rotate, innerSwirl: p.innerSwirl
+            L, n, turns: p.turns, twist: p.twist, rotate, innerSwirl: p.innerSwirl, flow: p.flow
           });
           pos.st = st;
           res.streams.push(pos);
@@ -767,20 +760,19 @@
       // inhale vs exhale timbre, smoothed over ~0.15 s
       s.ih += ((stage === 'inhale' ? 1 : 0) - s.ih) * 0.15;
       const ih = s.ih;
-      if (s.dirTuned !== s.dir) this._tuneVoices(s, false);
-      const d = s.dir || 0;
-      const kind = this._kind(s);
-      const trim = pal === 'quad' ? QUAD_TRIM[kind] || 1 : 1;
+      // a tone swap happens while the streams are together on the body axis: switch at once (no glide)
+      if (s.toneTuned !== s.tone) this._tuneVoices(s, s.toneTuned >= 0);
+      const d = s.tone || 0;
+      const kind = this._kind();
 
       let gBreath = 0, gWave = 0, gVoice = 0;
       if (kind === 'breath') gBreath = 1.2 * lvl;
       else if (kind === 'waves') { gBreath = 0.1 * lvl; gWave = 0.9; }
-      else if (kind === 'choir' || kind === 'voice') { gBreath = 0.08 * lvl; gVoice = 0.5 * (0.35 + 0.65 * lvl); }
-      else if (kind === 'harp') gBreath = (pal === 'quad' ? 0.12 : 0.2) * lvl;
+      else if (kind === 'choir') { gBreath = 0.08 * lvl; gVoice = 0.5 * (0.35 + 0.65 * lvl); }
+      else if (kind === 'harp') gBreath = 0.2 * lvl;
       else if (kind === 'water') gBreath = 0.2 * (0.5 + 0.5 * lvl);
       else if (kind === 'bowl') gBreath = 0.03;
       else gBreath = 0.06 * lvl;
-      gBreath *= trim; gWave *= trim; gVoice *= trim;
       if (p.trajectory === 'test') { gBreath = 0; gWave = 0; gVoice = 0; } // localisation check: bursts only
       const wv = WAVE_VARIANT[d];
       const vw = BREATH_VOWEL[d];
@@ -789,7 +781,8 @@
       // breath: "haa" on the exhale, a thinner, airier "hhh" on the inhale; a fixed vowel colour per direction
       R(s.nF1.frequency, lerp(620, 950, ih) + vw[0] * (1 - 0.5 * ih));
       R(s.nF2.frequency, lerp(1250, 2100, ih) + vw[1] * (1 - 0.5 * ih));
-      R(s.nAir.frequency, lerp(3800, 5200, ih));
+      R(s.nAir.frequency, lerp(3800, 5200, ih) * AIR_SHIFT[d]);
+      R(s.nHi.frequency, 6500 * AIR_SHIFT[d]);
       R(s.nG1.gain, lerp(1.0, 0.5, ih));
       R(s.nG2.gain, lerp(0.7, 0.85, ih));
       R(s.nG3.gain, lerp(0.45, 0.75, ih));
@@ -875,26 +868,19 @@
     }
 
     _grain(s, k, t, pos, info, res) {
-      const quad = this.params.palette === 'quad';
-      const pal = this._kind(s);
+      const pal = this._kind();
       if (this.params.trajectory === 'test') {
         this._noiseBurst(s.grains, t, 0.16, 2500, 0.35, 0.9);
         return 0.25;
       }
       const expo = (rate) => -Math.log(1 - Math.random() * 0.97) / rate;
       const half = this._root() / 2;
-      if (pal === 'breath' || pal === 'waves' || pal === 'choir' || pal === 'voice') return 1.0; // continuous sounds only
+      if (pal === 'breath' || pal === 'waves' || pal === 'choir') return 1.0; // continuous sounds only
       if (pal === 'harp') {
-        if (quad) {
-          // the harp stream of the four: chord notes in a free order, dense enough to follow its path
-          const h = HARP_NOTES[Math.floor(Math.random() * HARP_NOTES.length)];
-          this._pluck(s.grains, t, half * h, (0.1 + 0.04 * Math.random()) * QUAD_TRIM.harp, 0.8 + 0.5 * Math.random());
-          return 0.22 + 0.22 * Math.random() + 0.15 * (1 - info.energy);
-        }
-        // one harp per stream, each on its own chord note (or its octave): four distinct pitches
-        const f = this._note(s) * (Math.random() < 0.35 ? 2 : 1);
-        this._pluck(s.grains, t, f, 0.07 + 0.03 * Math.random(), 0.8 + 0.5 * Math.random());
-        return 0.28 + 0.3 * Math.random() + 0.25 * (1 - info.energy);
+        // notes of the chord in a free order, in the register of the stream's side (left low, right an octave up)
+        const h = HARP_CHORD[Math.floor(Math.random() * HARP_CHORD.length)] * HARP_REG[s.tone || 0];
+        this._pluck(s.grains, t, this._root() * h, 0.07 + 0.03 * Math.random(), 0.8 + 0.5 * Math.random());
+        return 0.24 + 0.26 * Math.random() + 0.2 * (1 - info.energy);
       }
       if (pal === 'water') {
         // natural droplets: Minnaert bubble chirps at random pitches
@@ -982,7 +968,10 @@
         const trim = p.trajectory === 'test' ? TEST_TRIM : PALETTE_TRIM[p.palette] || 1;
         s.out.gain.linearRampToValueAtTime(p.gain * norm * nearComp * trim, tSched);
         this.renderer.setPosition(this.slots[k], pos.x, pos.y, pos.z, pos.w, tSched);
-        s.dir = this._dirIndex(k, n, res.st ? res.st.cycle : 0);
+        const cyc = res.st ? res.st.cycle : 0;
+        s.dir = this._dirIndex(k, n, cyc);
+        // swap the lower and higher sounds between the sides every breath (not in the balloon, whose streams never meet)
+        s.tone = p.trajectory === 'rebal' && res.mode !== 'balloon' && cyc % 2 === 1 ? MIRROR[s.dir] : s.dir;
         const info = this._modulate(s, k, pos, res, tSched, gate);
         if (pos.st && pos.st.stage === 'exhale') info.energy = clamp(1.1 - pos.st.p, 0.2, 1);
         // grains for the window (lastGrain, tSched]
@@ -1015,7 +1004,7 @@
         p: res.st ? res.st.p : 0,
         cycle: res.st ? res.st.cycle : 0,
         testIndex: res.testIndex,
-        streams: res.streams.map((q, k) => ({ x: q.x, y: q.y, z: q.z, w: q.w, dir: this.streams[k].dir, label: p.palette === 'quad' ? QUAD_LABELS[this.streams[k].dir] : null }))
+        streams: res.streams.map((q, k) => ({ x: q.x, y: q.y, z: q.z, w: q.w, dir: this.streams[k].dir, label: null }))
       });
       if (this.frames.length > 60) this.frames.shift();
     }
@@ -1048,7 +1037,7 @@
       this._normalize();
       const p = this.params;
       if (key === 'palette' || key === 'root') this._applyPalette(false);
-      if (key === 'trajectory' || key === 'rebalMode' || key === 'count') {
+      if (key === 'trajectory' || key === 'rebalMode' || key === 'count' || key === 'flow') {
         this.rebalStart = null;
         this.prevStage = null;
         this.frames.length = 0;
@@ -1081,7 +1070,7 @@
 
   Spatial3DModule.PALETTES = PALETTES;
   Spatial3DModule.CHORD = CHORD;
-  Spatial3DModule.QUAD = { DIR_NAMES, QUAD_KINDS, QUAD_LABELS, DIR_NOTE };
+  Spatial3DModule.SIDES = { DIR_NAMES, DIR_NOTE, HARP_CHORD, HARP_REG, AIR_SHIFT };
   Spatial3DModule.TRAJECTORIES = TRAJECTORIES;
   Spatial3DModule.REBAL_MODES = REBAL_MODES;
   Spatial3DModule.Y_CROWN = Y_CROWN;
@@ -1089,7 +1078,7 @@
   Spatial3DModule.MAX_STREAMS = MAX_STREAMS;
   Spatial3DModule.LOOKAHEAD = LOOKAHEAD;
   Spatial3DModule.TEST_POINTS = TEST_POINTS;
-  Spatial3DModule.geometry = { meridianAt, rebalPosition, exhaleInterior, inhaleInterior, inhaleY, inhaleOffset, inhaleSway, inhaleEnv, jetLean, baseAzimuth, windFrac, MERIDIAN, Y_CROWN, Y_FEET };
+  Spatial3DModule.geometry = { meridianAt, rebalPosition, exhaleInterior, inhaleInterior, inhaleY, inhaleSwirl, baseAzimuth, windFrac, MERIDIAN, Y_CROWN, Y_FEET };
 
   global.Spatial3DModule = Spatial3DModule;
   global.AetherBreathClock = BreathClock;

@@ -10,7 +10,7 @@
   <title>AETHER // 3D sound for meditation and expanded states</title>
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
   <link rel="apple-touch-icon" href="icon-512.png" />
-  <link rel="stylesheet" href="styles.css?v=6.5" />
+  <link rel="stylesheet" href="styles.css?v=6.6.1" />
 </head>
 <body>
   <div class="app-shell">
@@ -174,7 +174,7 @@
               <label class="toggle-switch"><input type="checkbox" id="spatialEnabled" checked /><span class="slider"></span></label>
             </div>
           </div>
-          <p class="module-subtitle">Tip: run the ear calibration below once; click or drag on the 3D views to place a source by hand. Each stream is rendered binaurally (head shadow, interaural delay, pinna notches, shoulder and room reflections). Inhale: energy rises from the soles up the front of the body into the head. Exhale: it fountains out of the crown, over and down around you, back into the soles. Four streams, one per direction (front, right, back, left), each with its own sound; sounds keep their pitch wherever they are.</p>
+          <p class="module-subtitle">Inhale: the energy climbs straight up through the body and the head. Exhale: it fountains out of the crown, down around you and back in at the soles (or the reverse, with flow direction "down"). Two streams, left and right, one lower and one higher (they swap sides every breath).</p>
           <div class="control-list">
             <div class="control-row">
               <div class="control-label"><span>Movement</span></div>
@@ -196,14 +196,20 @@
                 <option value="balloon">Sustained balloon (continuous circulation)</option>
               </select>
             </div>
+            <div class="control-row rebal-only">
+              <div class="control-label"><span>Flow direction</span></div>
+              <select id="spatialFlow" class="select-input">
+                <option value="up" selected>Up through the body, down around you (Gateway)</option>
+                <option value="down">Down through the body, up around you</option>
+              </select>
+            </div>
             <div class="control-row">
               <div class="control-label"><span>Sound</span></div>
               <select id="spatialPalette" class="select-input">
-                <option value="quad" selected>Four sounds: breath front, water right, voice behind, harp left</option>
-                <option value="breath">Breath (a vowel per direction)</option>
-                <option value="waves">Water waves (a character per direction)</option>
-                <option value="choir">Choir (a chord note per direction)</option>
-                <option value="harp">Harp (a note per direction)</option>
+                <option value="breath" selected>Air (breath)</option>
+                <option value="waves">Water</option>
+                <option value="choir">Voice</option>
+                <option value="harp">Harp</option>
                 <option value="water">Water drops</option>
                 <option value="bowl">Warm bowls</option>
                 <option value="chimes">Soft chimes (celesta)</option>
@@ -211,52 +217,20 @@
             </div>
             <div class="control-row two-col">
               <div>
-                <div class="control-label"><span>Streams</span><span class="mono-val" id="spatialCountVal">4</span></div>
-                <input type="range" id="spatialCount" min="1" max="4" step="1" value="4" />
-              </div>
-              <div>
                 <div class="control-label"><span>Level</span><span class="mono-val" id="spatialGainVal">85%</span></div>
                 <input type="range" id="spatialGain" min="0" max="1.2" step="0.01" value="0.85" />
               </div>
-            </div>
-            <div class="control-row two-col">
-              <div>
-                <div class="control-label"><span>Balloon size</span><span class="mono-val" id="spatialDistanceVal">1.9 m</span></div>
-                <input type="range" id="spatialDistance" min="0.8" max="3.5" step="0.1" value="1.9" />
-              </div>
-              <div>
-                <div class="control-label"><span>Spiral turns</span><span class="mono-val" id="spatialTurnsVal">1.25</span></div>
-                <input type="range" id="spatialTurns" min="0" max="3" step="0.25" value="1.25" />
-              </div>
-            </div>
-            <div class="control-row two-col rebal-only">
-              <div>
+              <div class="rebal-only">
                 <div class="control-label"><span>Breaths per stage</span><span class="mono-val" id="spatialStageBreathsVal">6</span></div>
                 <input type="range" id="spatialStageBreaths" min="2" max="20" step="1" value="6" />
               </div>
-              <div>
-                <div class="control-label"><span>Inner swirl (inhale)</span><span class="mono-val" id="spatialInnerSwirlVal">50%</span></div>
-                <input type="range" id="spatialInnerSwirl" min="0" max="1" step="0.05" value="0.5" />
+              <div class="free-only">
+                <div class="control-label"><span>Movement speed</span><span class="mono-val" id="spatialSpeedVal">0.08 Hz</span></div>
+                <input type="range" id="spatialSpeed" min="0.02" max="0.5" step="0.01" value="0.08" />
               </div>
             </div>
-            <div class="control-row free-only">
-              <div class="control-label"><span>Movement speed</span><span class="mono-val" id="spatialSpeedVal">0.08 Hz</span></div>
-              <input type="range" id="spatialSpeed" min="0.02" max="0.5" step="0.01" value="0.08" />
-            </div>
-            <div class="control-row two-col">
-              <div>
-                <div class="control-label"><span>Room / externalisation</span><span class="mono-val" id="spatialRoomVal">45%</span></div>
-                <input type="range" id="spatialRoom" min="0" max="1" step="0.01" value="0.45" />
-              </div>
-              <div>
-                <div class="control-label"><span>Spectral cue strength</span><span class="mono-val" id="spatialCueVal">1.00</span></div>
-                <input type="range" id="spatialCue" min="0" max="2" step="0.05" value="1" />
-              </div>
-            </div>
-            <div class="control-row">
-              <div class="control-label"><span>3D intensity (natural ↔ 8D-style)</span><span class="mono-val" id="spatialIntensityVal">60%</span></div>
-              <input type="range" id="spatialIntensity" min="0" max="1" step="0.05" value="0.6" />
-            </div>
+            <!-- ear-model choice and calibration: not needed for the REBAL effect; shown with index.html#calibrate -->
+            <div id="advanced3d" style="display: none">
             <div class="control-row">
               <div class="control-label"><span>Renderer</span></div>
               <select id="spatialRenderer" class="select-input">
@@ -266,6 +240,7 @@
               </select>
             </div>
             <button type="button" class="btn-calibrate" id="calOpen">🎧 Calibrate front/back &amp; up/down for your ears (4 min)</button>
+            </div>
           </div>
         </article>
 
@@ -585,15 +560,15 @@
 
   <audio id="bgAudioKeepAlive" src="silence.wav" loop playsinline preload="auto"></audio>
 
-  <script src="binaural-renderer.js?v=6.5"></script>
-  <script src="spatial-engine.js?v=6.5"></script>
-  <script src="modules-a.js?v=6.5"></script>
-  <script src="modules-b.js?v=6.5"></script>
-  <script src="audio-engine.js?v=6.5"></script>
-  <script src="presets.js?v=6.5"></script>
-  <script src="hrtf/index.js?v=6.5"></script>
-  <script src="calibration.js?v=6.5"></script>
-  <script src="visualizer.js?v=6.5"></script>
-  <script src="app.js?v=6.5"></script>
+  <script src="binaural-renderer.js?v=6.6.1"></script>
+  <script src="spatial-engine.js?v=6.6.1"></script>
+  <script src="modules-a.js?v=6.6.1"></script>
+  <script src="modules-b.js?v=6.6.1"></script>
+  <script src="audio-engine.js?v=6.6.1"></script>
+  <script src="presets.js?v=6.6.1"></script>
+  <script src="hrtf/index.js?v=6.6.1"></script>
+  <script src="calibration.js?v=6.6.1"></script>
+  <script src="visualizer.js?v=6.6.1"></script>
+  <script src="app.js?v=6.6.1"></script>
 </body>
 </html>

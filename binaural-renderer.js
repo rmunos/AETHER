@@ -384,6 +384,10 @@
         g[4] = n1db * S;
         fq[4] = n1;
         g[5] = n1db * S * 0.45 * (1 - smooth(20, 55, polDeg));
+        // inside the head there is no outside direction: fade the direction-dependent colouring with the interior
+        // weight (also avoids a jump when a source on the vertical axis passes ear level)
+        const extW = out[K_EXT];
+        for (let q = 0; q < N_EQ; q++) g[q] *= extW;
         fq[5] = Math.min(n1 * N2_RATIO, 0.45 * fs);
       }
 

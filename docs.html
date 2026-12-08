@@ -66,8 +66,8 @@
           <h3>What you hear</h3>
           <table>
             <tr><th>Breath</th><th>Path of the energy</th><th>Sound cues</th></tr>
-            <tr><td><strong>Inhale</strong></td><td>From the soles up the front of the body (about 35 cm in front of it, swaying gently left and right) to the face, then into the head.</td><td>Starts straight below you and climbs in front of you to face height, then moves inside the head. (A rise along the spine cannot be heard: every point of the body axis is straight below the ears.)</td></tr>
-            <tr><td><strong>Exhale</strong></td><td>Out of the crown, up (≈ 1.3 m above the ears, leaning slightly forward), arcing over, flowing down around the outside of the body (widest beside the waist), under the feet and into the soles.</td><td>The streams leave the head, rise overhead, spread left/right (or all around with more streams) and descend around you until they disappear under you. With water waves, the wave breaks out of the crown and washes down around you.</td></tr>
+            <tr><td><strong>Inhale</strong></td><td>Straight up the body axis, from the soles through the body and the head to the crown.</td><td>Starts below you and outside, comes closer and moves inside as it climbs (about half inside at the belly, fully inside from the neck up); the muffled tone of "below" fades as it enters you.</td></tr>
+            <tr><td><strong>Exhale</strong></td><td>Out of the crown, straight up (≈ 1.3 m above the ears), arcing over, flowing down around the outside of the body (widest beside the waist), under the feet and into the soles.</td><td>The streams leave the head, rise overhead, spread left/right (or all around with more streams) and descend around you until they disappear under you. With water waves, the wave breaks out of the crown and washes down around you.</td></tr>
             <tr><td><strong>Spiral</strong></td><td>Same balloon; the outer flow winds around you (1.25 turns by default), the inner flow coils up inside.</td><td>The streams circle around you while descending; inside the head the swirl is heard as a gentle left-right movement.</td></tr>
             <tr><td><strong>Balloon</strong></td><td>The streams keep circulating with staggered phases.</td><td>A continuous field all around you that swells with your breath.</td></tr>
           </table>
@@ -81,11 +81,10 @@
           <h3>Controls</h3>
           <table>
             <tr><td><strong>REBAL pattern</strong></td><td>Guided (fountain → spiral → balloon), or one of the three patterns.</td></tr>
-            <tr><td><strong>Streams</strong></td><td>1-4. Four streams (default) flow down on the right, behind, on the left and in front; two go left and right; one stream rotates by 90° each breath.</td></tr>
-            <tr><td><strong>Balloon size</strong></td><td>Widest radius of the torus (0.8-3.5 m); the fountain height scales with it.</td></tr>
-            <tr><td><strong>Spiral turns</strong></td><td>Turns around the body per exhale in the spiral pattern.</td></tr>
-            <tr><td><strong>Sound</strong></td><td><em>Four sounds</em> (default): each direction has its own sound, so the four streams can be told apart and followed: breath in front, water on the right, a hummed voice behind, harp on the left. In the spiral each of them circles around you. The other choices use one kind of sound with a fixed detail per direction: breath (a different vowel colour), water waves (smooth wash, bubbling, deep surf, spray), choir, harp and bowls (a different note of one chord); water drops and soft chimes. A sound keeps the same pitch wherever it is: what you hear move is its position.</td></tr>
-            <tr><td><strong>3D intensity</strong></td><td>0 = natural cues only. Higher values add the tricks of "8D audio": a larger level difference between the ears (up to 18 dB), sounds behind and below muffled, sounds above brighter. Default 60 %. The calibration always uses natural cues.</td></tr>
+            <tr><td><strong>Flow direction</strong></td><td><em>Up</em> (Gateway): up through the body on the inhale, out of the crown and down around you on the exhale. <em>Down</em>: in at the crown and down through the body to the soles on the inhale, out of the soles, up around you and back over the head on the exhale.</td></tr>
+            <tr><td><strong>Streams</strong></td><td>Two: one flows down on your left (lower), one on your right (higher).</td></tr>
+            <tr><td><strong>Sound</strong></td><td>Air (breath, default), water, voice or harp. Both streams use the chosen type, the left one lower and the right one higher, so you can tell them apart: air "hoo" on the left, "hee" on the right; deep water on the left, bright bubbling water on the right; two hummed voices a fifth apart; the same harp chord an octave apart. Also water drops, warm bowls, soft chimes. A sound keeps the same pitch wherever it is: what you hear move is its position.</td></tr>
+            <tr><td><strong>3D cues</strong></td><td>The app adds the tricks of "8D audio" at full strength: a larger level difference between the ears (up to 18 dB), sounds behind and below muffled, sounds above brighter. The calibration uses natural cues.</td></tr>
           </table>
         </section>
 
@@ -104,19 +103,8 @@
         </section>
 
         <section id="calibration" class="doc-section">
-          <h2>Ear-model calibration (front/back and up/down)</h2>
-          <p>The outer ear filters sound differently for each direction, and these filters differ from person to person. With someone else's ears, sounds in front are often heard behind and elevation is vague. The best practical fix without measuring your own ears is to choose, by ear, the measured ear model closest to yours.</p>
-          <h3>What you compare</h3>
-          <p>Eight candidates: the built-in structural model, the MIT KEMAR dummy head, and six listeners of the HUTUBS database (TU Berlin). The six were chosen automatically from the 93 measured people of HUTUBS so that they cover the spread of ear shapes (clustering of their median-plane spectra; each represents 4 to 26 of the 93).</p>
-          <h3>How it works</h3>
-          <ol>
-            <li><strong>Seven duels.</strong> A and B each play short noise bursts in front of you, above, behind and below. Pick the one where the four places are most distinct and most correct, especially front vs behind. The winner of each duel goes on (a knock-out tournament).</li>
-            <li><strong>Blind test.</strong> 16 bursts, 4 from each place in random order; you answer where you hear them. Optionally the same test with the built-in model, to see whether the measured ears really help.</li>
-            <li>The chosen ear model is saved in your browser and used by every module, including the REBAL flow.</li>
-          </ol>
-          <p>Chance level is 4 of 16 overall and 4 of 8 for front/behind or above/below. Even with a well-matched ear model, front/back swaps remain common over headphones without head tracking; scores around 6/8 for front/behind are good. If front and back stay swapped, try <em>Spectral cue strength</em> 1.3-1.6: with a measured ear model it exaggerates the fine spectral detail of the ears while keeping the level difference between the ears as measured.</p>
-          <h3>How the measured models are rendered</h3>
-          <p>Each model stores the direction-dependent part of the measured responses (directional transfer functions), smoothed to 1/8 octave, on a 10° grid over the whole sphere. The browser rebuilds short minimum-phase filters at your sound card's sample rate and interpolates between grid points as sources move. The time difference between the ears comes from a spherical-head model with that listener's head radius (fitted to the measurements, 8.0 to 9.1 cm).</p>
+          <h2>Ear model</h2>
+          <p>AETHER renders the sound with a measured ear model (HUTUBS listener A, the most typical of 93 measured people) and adds exaggerated left/right and up/down cues, so no calibration is needed for the REBAL effect. An optional ear-model calibration (A/B duels, then a blind test) is still available at <code>index.html#calibrate</code>.</p>
         </section>
 
         <section id="check" class="doc-section">
