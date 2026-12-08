@@ -117,7 +117,7 @@
   }
 
 // Level trim after the v6.5 reverb calibration: until v6.4 an over-loud hall/room reverb carried this module's loudness.
-  const TEXTURE_TRIM = { surf: 9.0, cavern: 4.5, rain: 7.0, wind: 7.0 };
+  const TEXTURE_TRIM = { surf: 7.8, cavern: 4.5, rain: 7.0, wind: 7.0 };
   const RITUAL_TRIM = { whisper: 1.6, throat: 1.6, shamanic: 2.6, crackle: 2.2, tapping: 2.2 };
 
   class TextureModule {
@@ -211,24 +211,26 @@
       const lung = b ? b.lung : 0.5;
       const ch = this.ch;
       if (tex === 'surf') {
-        // one wave per breath: drawn back while you breathe in, breaks and washes while you breathe out
+        // one gentle wave per breath: it builds while you breathe in, rolls over softly at the start of the exhale
+        // and washes out while you breathe out. Wave height h is continuous over the whole breath (no dip, no
+        // sudden crash): level swings about 6 dB and the tone stays warm (low-pass at most ~2 kHz).
         const stage = b ? b.stage : 'exhale';
         const bp = b ? b.p : 0.5;
+        const sm = (e0, e1, v) => { const u = clamp((v - e0) / (e1 - e0), 0, 1); return u * u * (3 - 2 * u); };
         ch.forEach((c, i) => {
-          const lag = i ? 0.06 : 0; // the wave reaches the two ears slightly apart
-          let lvl, cut;
-          if (stage === 'exhale' || stage === 'holdOut') {
-            const q = clamp((stage === 'holdOut' ? 1 : bp) - lag, 0, 1);
-            const crash = Math.min(1, q / 0.12);
-            lvl = 0.25 + 0.75 * crash * Math.exp(-2.2 * Math.max(0, q - 0.12));
-            cut = 450 + 3200 * crash * Math.exp(-1.6 * Math.max(0, q - 0.1));
-          } else {
-            lvl = 0.18 + 0.22 * lung;
-            cut = 500 + 900 * lung;
-          }
+          const lag = i ? 0.04 : 0; // the wave reaches the two ears slightly apart
+          let h;
+          if (stage === 'inhale') h = 0.2 + 0.5 * sm(0, 1, clamp(bp - lag, 0, 1));
+          else if (stage === 'holdIn') h = 0.7;
+          else if (stage === 'exhale') {
+            const q = clamp(bp - lag, 0, 1);
+            h = q < 0.3 ? 0.7 + 0.3 * sm(0, 0.3, q) : 0.2 + 0.8 * (1 - sm(0.3, 1, q));
+          } else h = 0.2;
+          let lvl = 0.3 + 0.55 * h;
+          const cut = 500 + 1500 * Math.pow(h, 1.5);
           lvl *= 0.55 + 0.45 * s;
-          c.g.gain.setTargetAtTime(lvl * 0.9, now, tc);
-          c.lp.frequency.setTargetAtTime(cut * (1.25 - 0.6 * dark), now, tc);
+          c.g.gain.setTargetAtTime(lvl * 0.9, now, 0.12);
+          c.lp.frequency.setTargetAtTime(cut * (1.25 - 0.6 * dark), now, 0.12);
           c.fg.gain.setTargetAtTime(0, now, tc);
         });
       } else if (tex === 'cavern') {

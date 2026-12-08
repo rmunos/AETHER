@@ -745,19 +745,20 @@
       if (stage === 'exhale') {
         const a = (1 - Math.exp(-9 * sp)) * (1 - 0.5 * sp);
         lvl = 0.3 + 0.7 * a;
+        // water: the wave rolls over softly at the crown (no sudden foam burst) and washes down
         wave = 0.95 - 0.5 * sp;
-        foam = 0.25 + 0.75 * Math.exp(-5 * sp) * Math.min(1, sp * 25); // the wave breaks at the crown
-        cut = 3600 - 2300 * sp;
+        foam = 0.3 + (0.15 + 0.2 * smooth(0, 0.3, sp)) * Math.exp(-2 * Math.max(0, sp - 0.3));
+        cut = 2800 - 1800 * sp;
       } else if (stage === 'inhale') {
         const a = Math.pow(Math.sin(Math.PI * sp), 0.8);
         lvl = 0.28 + 0.62 * Math.max(a, sp * 0.7);
-        wave = 0.35 + 0.6 * sp * sp * (3 - 2 * sp); // the wave swells as it rises
-        foam = 0.15 + 0.3 * sp;
-        cut = 800 + 2200 * sp;
+        wave = 0.45 + 0.5 * sp * sp * (3 - 2 * sp); // the wave swells as it rises
+        foam = 0.3 + 0.15 * sp;
+        cut = 1000 + 1800 * sp;
       } else if (stage === 'holdIn') {
-        lvl = 0.25; wave = 0.9; foam = 0.3; cut = 3000;
+        lvl = 0.25; wave = 0.95; foam = 0.45; cut = 2800;
       } else {
-        lvl = 0.22; wave = 0.4; foam = 0.15; cut = 1200;
+        lvl = 0.22; wave = 0.45; foam = 0.3; cut = 1000;
       }
       if (isRebal && res.mode === 'balloon') {
         // continuous field: envelopes compressed towards a steady level, swelling with the listener's breath
