@@ -121,6 +121,8 @@
     }
 
     durations() {
+      // breath following: the listener's (or the guide's) durations replace the pacer settings
+      if (this.override) return this.override;
       const p = this.params || {};
       // durations in seconds (inhaleSec, holdIn, exhaleSec, holdOut); older settings give rate + inhale share
       if (p.inhaleSec !== undefined || p.exhaleSec !== undefined) {
@@ -145,6 +147,12 @@
         const dt = clamp(t - this.t, 0, 0.5);
         if (dt > 0) {
           this.phase += dt / this.durations().cycle;
+          if (this.pending) {
+            // phase corrections from breath following, spread over about a second
+            const c = this.pending * Math.min(1, dt / 0.8);
+            this.phase += c;
+            this.pending -= c;
+          }
           this.t = t;
         }
       }
@@ -154,6 +162,11 @@
         if (h.length > 400) h.shift();
       }
       return this.phase;
+    }
+
+    /** shift the breath phase by d cycles, gradually */
+    nudge(d) {
+      this.pending = (this.pending || 0) + d;
     }
 
     /** breath phase heard at audio time t (the clock itself runs LOOKAHEAD ahead) */

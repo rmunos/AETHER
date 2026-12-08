@@ -10,7 +10,7 @@
   <title>AETHER // 3D sound for meditation and expanded states</title>
   <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
   <link rel="apple-touch-icon" href="icon-512.png" />
-  <link rel="stylesheet" href="styles.css?v=7.1" />
+  <link rel="stylesheet" href="styles.css?v=7.2" />
 </head>
 <body>
   <div class="app-shell">
@@ -134,6 +134,16 @@
               <label class="bd bd-hold"><span>Hold</span><input type="number" id="breathHoldIn" min="0" max="20" step="0.5" value="0" /><span>s</span></label>
               <label class="bd bd-out"><span>Out</span><input type="number" id="breathOut" min="1" max="20" step="0.5" value="5" /><span>s</span></label>
               <label class="bd bd-hold"><span>Hold</span><input type="number" id="breathHoldOut" min="0" max="20" step="0.5" value="0" /><span>s</span></label>
+            </div>
+            <div class="breath-follow">
+              <button type="button" class="breath-chip follow-btn" id="followBtn">🎙 Follow my breath</button>
+              <select id="followMode" class="select-input follow-select">
+                <option value="lead" selected>follow, then lead to the pattern</option>
+                <option value="follow">follow only</option>
+              </select>
+              <select id="followMic" class="select-input follow-select" hidden></select>
+              <div class="follow-meter"><div id="followLevel"></div></div>
+              <div class="follow-status" id="followStatus">Breathe in through the nose and out softly through the mouth, so the microphone hears each exhale. Use the computer's microphone: a Bluetooth headset microphone switches the headphones to a low-quality mono mode.</div>
             </div>
             <div class="breath-patterns">
               <button type="button" class="breath-chip" data-breath="5,0,5,0">Calm 5·5</button>
@@ -646,17 +656,18 @@
 
   <audio id="bgAudioKeepAlive" src="silence.wav" loop playsinline preload="auto"></audio>
 
-  <script src="binaural-renderer.js?v=7.1"></script>
-  <script src="voice-synth.js?v=7.1"></script>
-  <script src="beat-texture.js?v=7.1"></script>
-  <script src="spatial-engine.js?v=7.1"></script>
-  <script src="modules-a.js?v=7.1"></script>
-  <script src="modules-b.js?v=7.1"></script>
-  <script src="audio-engine.js?v=7.1"></script>
-  <script src="presets.js?v=7.1"></script>
-  <script src="hrtf/index.js?v=7.1"></script>
-  <script src="calibration.js?v=7.1"></script>
-  <script src="visualizer.js?v=7.1"></script>
-  <script src="app.js?v=7.1"></script>
+  <script src="binaural-renderer.js?v=7.2"></script>
+  <script src="voice-synth.js?v=7.2"></script>
+  <script src="beat-texture.js?v=7.2"></script>
+  <script src="breath-follow.js?v=7.2"></script>
+  <script src="spatial-engine.js?v=7.2"></script>
+  <script src="modules-a.js?v=7.2"></script>
+  <script src="modules-b.js?v=7.2"></script>
+  <script src="audio-engine.js?v=7.2"></script>
+  <script src="presets.js?v=7.2"></script>
+  <script src="hrtf/index.js?v=7.2"></script>
+  <script src="calibration.js?v=7.2"></script>
+  <script src="visualizer.js?v=7.2"></script>
+  <script src="app.js?v=7.2"></script>
 </body>
 </html>

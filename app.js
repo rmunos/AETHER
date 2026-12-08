@@ -683,9 +683,93 @@ document.addEventListener('DOMContentLoaded', () => {
   let uiDirty = false;
   let lastUi = 0;
   function appTick() {
+    followPoll();
     journeyTick();
     stepMorph(false);
   }
+
+  // ------------------------------------------------------------------ breath following (microphone)
+  const follow = { on: false, stream: null, src: null, an: null, buf: null, sync: null, deviceId: null, sig: '' };
+  const HEADSET = /bose|airpods|headset|hands-free|bluetooth|buds|beats|sony wh|jabra/i;
+  async function followDevices() {
+    const sel = $('followMic');
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+    const cur = follow.stream && follow.stream.getAudioTracks()[0];
+    const curId = cur && cur.getSettings ? cur.getSettings().deviceId : null;
+    sel.innerHTML = '';
+    devs.forEach((d, i) => {
+      const o = document.createElement('option');
+      o.value = d.deviceId;
+      o.textContent = d.label || `Microphone ${i + 1}`;
+      if (d.deviceId === curId) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.hidden = devs.length < 2;
+    return { devs, label: cur ? cur.label : '' };
+  }
+  async function followStart() {
+    if (!engine.isRunning) { $('followStatus').textContent = 'Start the sound first (play), then turn breath following on.'; return false; }
+    try {
+      const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+      if (follow.deviceId) audio.deviceId = { exact: follow.deviceId };
+      follow.stream = await navigator.mediaDevices.getUserMedia({ audio });
+    } catch (e) {
+      $('followStatus').textContent = `Microphone not available (${e.name || e}).`;
+      return false;
+    }
+    const ctx = engine.ctx;
+    follow.src = ctx.createMediaStreamSource(follow.stream);
+    follow.an = ctx.createAnalyser();
+    follow.an.fftSize = 2048;
+    follow.an.smoothingTimeConstant = 0;
+    follow.src.connect(follow.an); // analysis only: the microphone is never played back
+    follow.buf = new Float32Array(follow.an.frequencyBinCount);
+    follow.sync = new window.AetherBreath.BreathSync(engine.breath, engine.params.breath, { mode: $('followMode').value });
+    follow.on = true;
+    $('followBtn').classList.add('on');
+    $('followBtn').textContent = '🎙 Following your breath (stop)';
+    const { devs, label } = await followDevices();
+    if (HEADSET.test(label)) {
+      const alt = devs.find((d) => !HEADSET.test(d.label));
+      $('followStatus').textContent = `Using "${label}": a headset microphone can switch Bluetooth headphones to mono.${alt ? ' Choose the computer microphone in the list.' : ''}`;
+    }
+    return true;
+  }
+  function followStop() {
+    if (follow.stream) follow.stream.getTracks().forEach((t) => t.stop());
+    if (follow.src) follow.src.disconnect();
+    if (follow.sync) follow.sync.stop();
+    follow.on = false;
+    follow.stream = follow.src = follow.an = follow.sync = null;
+    $('followBtn').classList.remove('on');
+    $('followBtn').textContent = '🎙 Follow my breath';
+    $('followLevel').style.width = '0%';
+    $('followStatus').textContent = 'Breath following off: the pattern below sets the pace.';
+    buildBreathShape();
+  }
+  function followPoll() {
+    if (!follow.on || !follow.an) return;
+    follow.an.getFloatFrequencyData(follow.buf);
+    const binHz = engine.ctx.sampleRate / (2 * follow.buf.length);
+    let e = 0;
+    for (let k = Math.floor(200 / binHz); k <= Math.ceil(2000 / binHz) && k < follow.buf.length; k++) e += Math.pow(10, follow.buf[k] / 10);
+    follow.sync.push(engine.ctx.currentTime, 10 * Math.log10(e + 1e-20));
+  }
+  function followUi() {
+    if (!follow.on || !follow.sync) return;
+    const st = follow.sync.status();
+    $('followStatus').textContent = st.text;
+    $('followLevel').style.width = `${Math.round(Math.max(0, Math.min(1, follow.sync.follower.activity / 24)) * 100)}%`;
+    const d = engine.breath.durations();
+    const sig = `${d.inhale.toFixed(1)},${d.exhale.toFixed(1)}`;
+    if (sig !== follow.sig) { follow.sig = sig; buildBreathShape(); }
+  }
+  $('followBtn').addEventListener('click', () => { if (follow.on) followStop(); else followStart(); });
+  $('followMode').addEventListener('change', (e) => { if (follow.sync) follow.sync.mode = e.target.value; });
+  $('followMic').addEventListener('change', async (e) => {
+    follow.deviceId = e.target.value;
+    if (follow.on) { followStop(); await followStart(); }
+  });
   function animate(nowMs) {
     requestAnimationFrame(animate);
     if (!document.hidden) {
@@ -703,6 +787,7 @@ document.addEventListener('DOMContentLoaded', () => {
       $('telemetryBreathTimes').textContent = `${fmtS(d.inhale)} in${hold(d.holdIn)} · ${fmtS(d.exhale)} out${hold(d.holdOut)}`;
     }
     updateBreathShape();
+    followUi();
     if (engine.isRunning) {
       const hn = engine.telemetry.hiddenNote;
       $('hugginsNow').textContent = engine.params.huggins.enabled && hn ? `${hn.name} · ${Math.round(hn.f)} Hz` : '—';
@@ -716,5 +801,5 @@ document.addEventListener('DOMContentLoaded', () => {
   syncUI();
   buildBreathShape();
   requestAnimationFrame(animate);
-  window.__aether = { engine, applyPreset, resolveConfig, morphTo, startJourney, calibration, applyEarModel };
+  window.__aether = { engine, applyPreset, resolveConfig, morphTo, startJourney, calibration, applyEarModel, follow, followStart, followStop };
 });

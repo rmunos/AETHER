@@ -212,3 +212,12 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .breath-patterns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .breath-chip { background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.3); color: #7dd3fc; font-family: var(--font-mono); font-size: 0.66rem; padding: 3px 8px; border-radius: 999px; cursor: pointer; }
 .breath-chip:hover { background: rgba(56, 189, 248, 0.18); }
+
+/* breath following */
+.breath-follow { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; align-items: center; width: 100%; }
+.follow-btn.on { background: rgba(251, 191, 36, 0.2); border-color: rgba(251, 191, 36, 0.6); color: #fbbf24; }
+.follow-select { font-size: 0.7rem; padding: 3px 6px; }
+#followMic { grid-column: 1 / -1; }
+.follow-meter { grid-column: 1 / -1; height: 4px; background: rgba(148, 163, 184, 0.15); border-radius: 2px; overflow: hidden; }
+.follow-meter > div { height: 100%; width: 0%; background: #fbbf24; transition: width 0.08s linear; }
+.follow-status { grid-column: 1 / -1; font-family: var(--font-mono); font-size: 0.66rem; color: #94a3b8; line-height: 1.35; }

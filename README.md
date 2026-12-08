@@ -56,7 +56,7 @@ MIT KEMAR (Gardner & Martin, JASA 1995), free use with citation.
 
 | # | Module | What it does |
 |---|--------|--------------|
-| 00 | Breath, tuning, space | breath pacer (in, hold, out, hold in seconds; circle / triangle / square shape with a moving dot), tonal centre (108 Hz default; voices, harp, binaural carrier, body tone, Shepard centre and shimmer follow it), hall reverb with tuned shimmer (3D streams included) |
+| 00 | Breath, tuning, space | breath pacer (in, hold, out, hold in seconds; circle / triangle / square shape with a moving dot; optional breath following with the microphone), tonal centre (108 Hz default; voices, harp, binaural carrier, body tone, Shepard centre and shimmer follow it), hall reverb with tuned shimmer (3D streams included) |
 | 01 | 3D space & REBAL | REBAL fountain/spiral/balloon, orbit, vertical loop, sphere wander, localisation check, drag-to-place |
 | 02 | Edge of chaos | logistic map + Hénon attractor choose notes, timbres, rhythm and 3D position; motifs mutate before looping |
 | 03 | Binaural beat | on pure tones (four-tone chord per ear) or on rich sounds (waves, pink noise, breathing, humming, gamelan, Monroe-style mix) frequency-shifted by -b/2 / +b/2 between the ears; nothing pulses in one ear alone |
@@ -82,6 +82,7 @@ audio-engine.js       engine core: buses, limiter, hall + room reverbs, breath c
 binaural-renderer.js  AudioWorklet structural binaural renderer + browser-HRTF fallback
 voice-synth.js        singing voices (AudioWorklet source-filter model: glottal pulses, formants, choir)
 beat-texture.js       binaural frequency shifter (AudioWorklet): any sound carries the binaural beat
+breath-follow.js      breath following: exhale detection from the microphone, clock locking, pacing and leading
 spatial-engine.js     Module 01: breath clock, REBAL geometry, stream generators
 modules-a.js          Modules 02-04
 modules-b.js          Modules 05-09
